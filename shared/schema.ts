@@ -1,18 +1,62 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export type Difficulty = "Easy" | "Medium" | "Hard";
+export type Category = "SQL" | "Java Streams" | "CompletableFuture" | "ExecutorService" | "NoSQL";
+
+export interface TestCase {
+  description: string;
+  input?: string;
+  expectedOutput?: string;
+  validator?: string;
+}
+
+export interface Challenge {
+  id: string;
+  title: string;
+  category: Category;
+  difficulty: Difficulty;
+  description: string;
+  starterCode: string;
+  solutionCode: string;
+  hints: string[];
+  testSetupSql?: string;
+  noSqlSetup?: string;
+  tags: string[];
+  timeEstimate: string;
+}
+
+export interface ExecuteRequest {
+  code: string;
+  challengeId: string;
+  language: Category;
+}
+
+export interface ExecuteResult {
+  output: string;
+  success: boolean;
+  passed: boolean;
+  error?: string;
+  executionTime?: number;
+}
+
+export interface HintRequest {
+  code: string;
+  challengeId: string;
+  language: Category;
+}
+
+export interface HintResult {
+  feedback: string;
+  hints: string[];
+  solutionApproach?: string;
+}
+
+const users = z.object({
+  id: z.string(),
+  username: z.string(),
+  password: z.string(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
-
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type User = z.infer<typeof users>;
+export type InsertUser = Omit<User, "id">;
+export const insertUserSchema = users.omit({ id: true });
