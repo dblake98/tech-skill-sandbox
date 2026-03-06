@@ -2,6 +2,7 @@ import passport from "passport";
 import { Strategy as GitHubStrategy } from "passport-github2";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
+import pg from "pg";
 import type { Express, RequestHandler } from "express";
 import { storage } from "./storage";
 import type { AuthUser } from "@shared/schema";
@@ -12,13 +13,31 @@ declare global {
   }
 }
 
+async function ensureSessionTable() {
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS "session" (
+        "sid" varchar NOT NULL COLLATE "default",
+        "sess" json NOT NULL,
+        "expire" timestamp(6) NOT NULL,
+        CONSTRAINT "session_pkey" PRIMARY KEY ("sid")
+      );
+      CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire");
+    `);
+  } finally {
+    await pool.end();
+  }
+}
+
 export function setupAuth(app: Express) {
+  ensureSessionTable().catch(err => console.error("Failed to create session table:", err));
+
   const PgSession = connectPgSimple(session);
 
   const sessionMiddleware = session({
     store: new PgSession({
       conString: process.env.DATABASE_URL,
-      createTableIfMissing: true,
       tableName: "session",
     }),
     secret: process.env.SESSION_SECRET || "interview-prep-secret-key",
