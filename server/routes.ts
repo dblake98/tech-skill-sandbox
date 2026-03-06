@@ -4,7 +4,6 @@ import passport from "passport";
 import { challenges, getChallengeById } from "@shared/challenges";
 import { executeSql } from "./executor/sqlExecutor";
 import { executeJava } from "./executor/javaExecutor";
-import { executeNoSql } from "./executor/nosqlExecutor";
 import { storage } from "./storage";
 import { requireAuth } from "./auth";
 import type { ExecuteRequest, HintRequest, Category } from "@shared/schema";
@@ -96,11 +95,10 @@ export async function registerRoutes(
       } else if (
         cat === "Java Streams" ||
         cat === "CompletableFuture" ||
-        cat === "ExecutorService"
+        cat === "ExecutorService" ||
+        cat === "NoSQL"
       ) {
         result = await executeJava(code, challenge);
-      } else if (cat === "NoSQL") {
-        result = executeNoSql(code, challenge);
       } else {
         res.status(400).json({ error: `Unsupported language: ${language}` });
         return;
@@ -186,12 +184,12 @@ function analyzeCode(code: string, challenge: { id: string; hints: string[]; cat
   }
 
   if (c.category === "NoSQL") {
-    if (c.id === "nosql-001" && !code.includes("$gt")) return "Use MongoDB's $gt operator: { age: { $gt: 25 } }. " + c.hints[0];
-    if (c.id === "nosql-002" && !code.includes("aggregate")) return "Use db.orders.aggregate([...]) for this challenge. " + c.hints[0];
-    if (c.id === "nosql-002" && !code.includes("$group")) return "Add a $group stage to aggregate by category. " + c.hints[1];
-    if (c.id === "nosql-003" && !code.includes("$push")) return "Use the $push operator to add to an array. " + c.hints[1];
-    if (c.id === "nosql-004" && !code.includes("$elemMatch")) return "Use $elemMatch to match array elements. " + c.hints[0];
-    if (c.id === "nosql-005" && !code.includes("$lookup")) return "Use the $lookup stage to join collections. " + c.hints[0];
+    if (!code.includes(".stream()")) return "Use Java Streams to process the document collections. " + c.hints[0];
+    if (c.id === "nosql-001" && !code.includes(".filter(")) return "Use .filter() to find documents matching your condition. " + c.hints[0];
+    if (c.id === "nosql-002" && !code.includes("groupingBy")) return "Use Collectors.groupingBy() to group documents by category. " + c.hints[1];
+    if (c.id === "nosql-003" && !code.includes(".put(")) return "Use .put() on the HashMap to update fields, simulating $set. " + c.hints[2];
+    if (c.id === "nosql-004" && !code.includes("anyMatch")) return "Use .anyMatch() on the students list to simulate $elemMatch. " + c.hints[0];
+    if (c.id === "nosql-005" && !code.includes("toMap")) return "Build a lookup Map from customers using Collectors.toMap(). " + c.hints[0];
   }
 
   return `You're on the right track! ${c.hints[Math.floor(Math.random() * c.hints.length)]}`;
@@ -203,7 +201,7 @@ function getApproachHint(challenge: { category: string }): string {
     "Java Streams": "Build the pipeline step by step: source -> filter -> transform -> collect.",
     "CompletableFuture": "Think about whether operations are sequential (thenCompose) or transformations (thenApply).",
     "ExecutorService": "Always shutdown() the executor when done. Use Future.get() to retrieve results.",
-    "NoSQL": "MongoDB queries use JSON-like syntax. Operators are always prefixed with $.",
+    "NoSQL": "Simulate MongoDB operations using Java Streams and Maps. Think of documents as Map<String, Object>.",
   };
   return approaches[challenge.category] ?? "Break down the problem into smaller steps.";
 }

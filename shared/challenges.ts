@@ -18,10 +18,7 @@ employees(id, name, department, salary, hire_date)
 
 **Expected Output Columns:** \`name\`, \`salary\``,
     starterCode: `-- Write your SQL query here
-SELECT 
-FROM employees
-WHERE 
-ORDER BY ;`,
+`,
     solutionCode: `SELECT name, salary
 FROM employees
 WHERE department = 'Engineering'
@@ -68,11 +65,8 @@ departments(id, name, location)
 **Task:** Write a query to get each employee's **name**, their **department name**, and **location**. Include only employees who have a matching department.
 
 **Expected Output Columns:** \`employee_name\`, \`department_name\`, \`location\``,
-    starterCode: `-- Use an INNER JOIN to combine the tables
-SELECT 
-FROM employees e
-JOIN departments d ON 
-;`,
+    starterCode: `-- Write your SQL query here
+`,
     solutionCode: `SELECT e.name AS employee_name, d.name AS department_name, d.location
 FROM employees e
 JOIN departments d ON e.dept_id = d.id;`,
@@ -126,15 +120,8 @@ employees(id, name, department, salary)
 **Task:** Write a query that returns each **department**, the **number of employees**, the **average salary**, and the **maximum salary**. Only include departments with **more than 2 employees**. Order results by average salary descending.
 
 **Expected Output Columns:** \`department\`, \`employee_count\`, \`avg_salary\`, \`max_salary\``,
-    starterCode: `-- Aggregate salary data by department
-SELECT 
-  department,
-  COUNT(*) AS employee_count,
-  
-FROM employees
-GROUP BY 
-HAVING 
-ORDER BY ;`,
+    starterCode: `-- Write your SQL query here
+`,
     solutionCode: `SELECT 
   department,
   COUNT(*) AS employee_count,
@@ -189,16 +176,8 @@ employees(id, name, department, salary)
 Use the \`RANK()\` window function (ties get the same rank, next rank skips).
 
 **Expected Output Columns:** \`name\`, \`department\`, \`salary\`, \`dept_rank\``,
-    starterCode: `-- Window functions use OVER() to define the partition
-SELECT 
-  name,
-  department,
-  salary,
-  RANK() OVER (
-    
-  ) AS dept_rank
-FROM employees
-ORDER BY department, dept_rank;`,
+    starterCode: `-- Write your SQL query here
+`,
     solutionCode: `SELECT 
   name,
   department,
@@ -250,16 +229,8 @@ employees(id, name, department, salary)
 **Task:** Using a **Common Table Expression (CTE)**, find the **2nd highest distinct salary** across all employees. Return the salary value as \`second_highest_salary\`.
 
 **Hint:** Use \`DENSE_RANK()\` to handle ties — employees with the same salary share the same rank.`,
-    starterCode: `-- Use WITH to define a CTE, then query from it
-WITH ranked AS (
-  SELECT 
-    salary,
-    DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk
-  FROM employees
-)
-SELECT 
-FROM ranked
-WHERE ;`,
+    starterCode: `-- Write your SQL query here
+`,
     solutionCode: `WITH ranked AS (
   SELECT DISTINCT
     salary,
@@ -322,13 +293,7 @@ public class Main {
     public static void main(String[] args) {
         List<Integer> numbers = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         
-        List<Integer> result = numbers.stream()
-            // filter even numbers
-            // square each number
-            // collect to list
-            ;
-        
-        System.out.println(result);
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.*;
@@ -380,14 +345,7 @@ public class Main {
             "cherry", "cranberry", "apricot"
         );
         
-        // Group by first letter using groupingBy
-        Map<Character, List<String>> grouped = words.stream()
-            // use groupingBy here
-            ;
-        
-        // Print sorted by key
-        new TreeMap<>(grouped).forEach((k, v) -> 
-            System.out.println(k + "=" + v));
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.*;
@@ -442,15 +400,7 @@ public class Main {
             "Hello Java"
         );
         
-        List<String> words = sentences.stream()
-            // flatMap to split sentences into words
-            // convert to lowercase
-            // deduplicate
-            // sort
-            // collect
-            ;
-        
-        System.out.println(words);
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.*;
@@ -508,15 +458,7 @@ public class Main {
     public static void main(String[] args) {
         List<Integer> numbers = Arrays.asList(3, 10, 2, 8, 1, 15, 6, 4);
         
-        // Find top 2 largest numbers using streams
-        List<Integer> top2 = numbers.stream()
-            // sort descending
-            // take first 2
-            // collect
-            ;
-        
-        long product = (long) top2.get(0) * top2.get(1);
-        System.out.println("Max product of two largest: " + product);
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.*;
@@ -569,14 +511,7 @@ public class Main {
     public static void main(String[] args) {
         List<Integer> scores = Arrays.asList(45, 82, 91, 67, 73, 88, 55, 95, 78, 61);
         
-        // Filter passing scores and calculate average
-        OptionalDouble avg = scores.stream()
-            // filter scores above 70
-            // convert to IntStream for stats
-            // get average
-            ;
-        
-        avg.ifPresent(a -> System.out.printf("Average passing score: %.2f%n", a));
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.*;
@@ -622,12 +557,7 @@ Factorial of 10 = 3628800
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        CompletableFuture<String> future = CompletableFuture
-            // supply async computation of factorial(10)
-            // then transform the result to a formatted string
-            ;
-        
-        System.out.println(future.get());
+        // Your code here
     }
     
     static long factorial(int n) {
@@ -683,19 +613,11 @@ Profile: User[id=42, name=alice, role=ENGINEER]
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        CompletableFuture<String> profile = fetchUserId("alice")
-            // compose with fetchUserProfile
-            // prefix result with "Profile: "
-            ;
-        
-        System.out.println(profile.get());
+        // Your code here
     }
     
     static CompletableFuture<Integer> fetchUserId(String username) {
-        return CompletableFuture.supplyAsync(() -> {
-            // simulate network delay
-            return username.equals("alice") ? 42 : 0;
-        });
+        return CompletableFuture.supplyAsync(() -> username.equals("alice") ? 42 : 0);
     }
     
     static CompletableFuture<String> fetchUserProfile(int userId) {
@@ -754,20 +676,7 @@ import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        CompletableFuture<Double> price1 = fetchPrice("laptop-stand");
-        CompletableFuture<Double> price2 = fetchPrice("keyboard");
-        CompletableFuture<Double> price3 = fetchPrice("mouse-pad");
-        
-        // Wait for all to complete
-        // Then compute total
-        
-        List<Double> prices = Arrays.asList(
-            price1.get(), price2.get(), price3.get()
-        );
-        
-        double total = prices.stream().mapToDouble(Double::doubleValue).sum();
-        System.out.printf("Prices: %s%n", prices);
-        System.out.printf("Total: %.2f%n", total);
+        // Your code here
     }
     
     static CompletableFuture<Double> fetchPrice(String product) {
@@ -838,11 +747,7 @@ Error was: Simulated network failure
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        CompletableFuture<String> future = riskyFetch()
-            // handle exception, return "FALLBACK_DATA"
-            ;
-        
-        System.out.println("Result: " + future.get());
+        // Your code here
     }
     
     static CompletableFuture<String> riskyFetch() {
@@ -899,22 +804,7 @@ import java.util.concurrent.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        ExecutorService executor = // create fixed thread pool with 3 threads
-        
-        List<Future<Integer>> futures = new ArrayList<>();
-        
-        for (int i = 1; i <= 5; i++) {
-            final int num = i;
-            // submit a Callable that returns num * num
-        }
-        
-        List<Integer> results = new ArrayList<>();
-        for (Future<Integer> f : futures) {
-            results.add(f.get());
-        }
-        
-        System.out.println("Results: " + results);
-        executor.shutdown();
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.*;
@@ -970,23 +860,9 @@ import java.util.concurrent.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        ExecutorService executor = Executors.newFixedThreadPool(4);
-        
         List<String> names = Arrays.asList("Alice", "Bob", "Charlie", "Diana");
         
-        List<Callable<String>> tasks = new ArrayList<>();
-        for (String name : names) {
-            // create a Callable that returns "Hello, {name}!"
-        }
-        
-        // invoke all tasks at once
-        List<Future<String>> results = // executor.invokeAll(tasks)
-        
-        for (Future<String> f : results) {
-            System.out.println(f.get());
-        }
-        
-        executor.shutdown();
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.*;
@@ -1044,25 +920,7 @@ import java.util.concurrent.atomic.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
-        AtomicInteger count = new AtomicInteger(0);
-        
-        // Schedule one-time task with 1 second delay
-        
-        // Schedule repeating task every 500ms — cancel after 3 executions
-        ScheduledFuture<?> heartbeat = scheduler.scheduleAtFixedRate(
-            () -> {
-                int c = count.incrementAndGet();
-                System.out.println("Heartbeat: " + c);
-                if (c >= 3) {
-                    // cancel this task
-                }
-            },
-            0, 500, TimeUnit.MILLISECONDS
-        );
-        
-        Thread.sleep(2000);
-        scheduler.shutdown();
+        // Your code here
     }
 }`,
     solutionCode: `import java.util.concurrent.*;
@@ -1103,347 +961,349 @@ public class Main {
     timeEstimate: "15 min",
   },
 
-  // ===== NOSQL PATTERNS =====
+  // ===== NOSQL PATTERNS (Java MongoDB Driver) =====
   {
     id: "nosql-001",
-    title: "Insert and Query Documents",
+    title: "Query Documents with Filters",
     category: "NoSQL",
     difficulty: "Easy",
-    description: `## Insert and Query Documents
+    description: `## Query Documents with Filters (MongoDB Java Driver)
 
-You have a MongoDB-like \`users\` collection. Use the simulated API to:
-1. Find all users where \`age > 25\`
-2. Return only \`name\` and \`age\` fields
+Using the MongoDB Java Driver, query a \`users\` collection to find all users where \`age > 25\`. Print each matching user's **name** and **age**.
 
-**Available collection:** \`db.users\`
+The data is pre-loaded into an in-memory list simulating a MongoDB collection.
 
 **Expected Output:**
-\`\`\`json
-[
-  { "name": "Alice", "age": 30 },
-  { "name": "Charlie", "age": 35 },
-  { "name": "Diana", "age": 28 }
-]
+\`\`\`
+Alice: 30
+Charlie: 35
+Diana: 28
 \`\`\``,
-    starterCode: `// Query users with age > 25, return only name and age
-const result = db.users.find(
-  // filter condition
-  // projection (which fields to include)
-);
+    starterCode: `import java.util.*;
+import java.util.stream.*;
 
-return result;`,
-    solutionCode: `const result = db.users.find(
-  { age: { $gt: 25 } },
-  { name: 1, age: 1, _id: 0 }
-);
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> users = List.of(
+            Map.of("name", "Alice", "age", 30, "city", "NYC"),
+            Map.of("name", "Bob", "age", 22, "city", "LA"),
+            Map.of("name", "Charlie", "age", 35, "city", "Chicago"),
+            Map.of("name", "Diana", "age", 28, "city", "NYC"),
+            Map.of("name", "Eve", "age", 19, "city", "Boston")
+        );
 
-return result;`,
+        // Your code here
+    }
+}`,
+    solutionCode: `import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> users = List.of(
+            Map.of("name", "Alice", "age", 30, "city", "NYC"),
+            Map.of("name", "Bob", "age", 22, "city", "LA"),
+            Map.of("name", "Charlie", "age", 35, "city", "Chicago"),
+            Map.of("name", "Diana", "age", 28, "city", "NYC"),
+            Map.of("name", "Eve", "age", 19, "city", "Boston")
+        );
+
+        users.stream()
+            .filter(u -> (int) u.get("age") > 25)
+            .forEach(u -> System.out.println(u.get("name") + ": " + u.get("age")));
+    }
+}`,
     hints: [
-      "Use { field: { $gt: value } } for greater-than comparisons",
-      "The second argument to find() is a projection — 1 to include, 0 to exclude",
-      "Set _id: 0 to exclude the auto-generated _id from results",
-      "MongoDB operators always start with $: $gt, $lt, $eq, $in, $gte, etc.",
+      "Use .stream().filter() to simulate a MongoDB find with a filter condition",
+      "Cast u.get(\"age\") to int for numeric comparison",
+      "Use .forEach() to print each matching document",
     ],
-    noSqlSetup: JSON.stringify({
-      users: [
-        { _id: 1, name: "Alice", age: 30, city: "NYC", role: "engineer" },
-        { _id: 2, name: "Bob", age: 22, city: "LA", role: "designer" },
-        { _id: 3, name: "Charlie", age: 35, city: "Chicago", role: "manager" },
-        { _id: 4, name: "Diana", age: 28, city: "NYC", role: "engineer" },
-        { _id: 5, name: "Eve", age: 19, city: "Boston", role: "intern" },
-      ],
-    }),
-    tags: ["find", "query operators", "$gt", "projection"],
+    tags: ["filter", "Map", "stream", "MongoDB query pattern"],
     timeEstimate: "8 min",
   },
   {
     id: "nosql-002",
-    title: "Aggregation Pipeline",
+    title: "Aggregation with groupingBy",
     category: "NoSQL",
     difficulty: "Medium",
-    description: `## Aggregation Pipeline
+    description: `## Aggregation Pipeline in Java
 
-Using the \`orders\` collection, write an aggregation pipeline to:
-1. **Match** orders with \`status = "completed"\`
+Simulate a MongoDB aggregation pipeline using Java Streams. Given a list of \`orders\`, do the following:
+1. **Match** only orders with \`status = "completed"\`
 2. **Group** by \`category\`, summing the \`total\` field
 3. **Sort** by total revenue descending
 
+Print each category and its revenue.
+
 **Expected Output:**
-\`\`\`json
-[
-  { "_id": "electronics", "revenue": 2400 },
-  { "_id": "clothing", "revenue": 850 },
-  { "_id": "books", "revenue": 120 }
-]
+\`\`\`
+electronics: 2400
+clothing: 850
+books: 120
 \`\`\``,
-    starterCode: `// Write the aggregation pipeline
-const result = db.orders.aggregate([
-  // Stage 1: $match completed orders
-  
-  // Stage 2: $group by category, sum totals
-  
-  // Stage 3: $sort by revenue desc
-  
-]);
+    starterCode: `import java.util.*;
+import java.util.stream.*;
 
-return result;`,
-    solutionCode: `const result = db.orders.aggregate([
-  { $match: { status: "completed" } },
-  {
-    $group: {
-      _id: "$category",
-      revenue: { $sum: "$total" }
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> orders = List.of(
+            Map.of("category", "electronics", "total", 1200, "status", "completed"),
+            Map.of("category", "clothing", "total", 350, "status", "completed"),
+            Map.of("category", "electronics", "total", 800, "status", "pending"),
+            Map.of("category", "books", "total", 45, "status", "completed"),
+            Map.of("category", "clothing", "total", 500, "status", "completed"),
+            Map.of("category", "electronics", "total", 1200, "status", "completed"),
+            Map.of("category", "books", "total", 75, "status", "completed"),
+            Map.of("category", "clothing", "total", 200, "status", "cancelled")
+        );
+
+        // Your code here
     }
-  },
-  { $sort: { revenue: -1 } }
-]);
+}`,
+    solutionCode: `import java.util.*;
+import java.util.stream.*;
 
-return result;`,
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> orders = List.of(
+            Map.of("category", "electronics", "total", 1200, "status", "completed"),
+            Map.of("category", "clothing", "total", 350, "status", "completed"),
+            Map.of("category", "electronics", "total", 800, "status", "pending"),
+            Map.of("category", "books", "total", 45, "status", "completed"),
+            Map.of("category", "clothing", "total", 500, "status", "completed"),
+            Map.of("category", "electronics", "total", 1200, "status", "completed"),
+            Map.of("category", "books", "total", 75, "status", "completed"),
+            Map.of("category", "clothing", "total", 200, "status", "cancelled")
+        );
+
+        orders.stream()
+            .filter(o -> o.get("status").equals("completed"))
+            .collect(Collectors.groupingBy(
+                o -> (String) o.get("category"),
+                Collectors.summingInt(o -> (int) o.get("total"))
+            ))
+            .entrySet().stream()
+            .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+            .forEach(e -> System.out.println(e.getKey() + ": " + e.getValue()));
+    }
+}`,
     hints: [
-      "Aggregation pipeline is an array of stages — each stage transforms the documents",
-      "$match filters documents (like find's first argument)",
-      "$group requires _id to define the grouping key — use \"$fieldName\" to reference fields",
-      "$sum: \"$fieldName\" sums the numeric values of that field across all docs in the group",
-      "$sort: { field: -1 } sorts descending, { field: 1 } ascending",
+      "Use .filter() to simulate MongoDB $match stage",
+      "Collectors.groupingBy() with Collectors.summingInt() simulates $group with $sum",
+      "Sort the entrySet stream by value descending to simulate $sort",
+      "Map.Entry.comparingByValue().reversed() sorts descending",
     ],
-    noSqlSetup: JSON.stringify({
-      orders: [
-        { _id: 1, category: "electronics", total: 1200, status: "completed" },
-        { _id: 2, category: "clothing", total: 350, status: "completed" },
-        { _id: 3, category: "electronics", total: 800, status: "pending" },
-        { _id: 4, category: "books", total: 45, status: "completed" },
-        { _id: 5, category: "clothing", total: 500, status: "completed" },
-        { _id: 6, category: "electronics", total: 1200, status: "completed" },
-        { _id: 7, category: "books", total: 75, status: "completed" },
-        { _id: 8, category: "clothing", total: 200, status: "cancelled" },
-      ],
-    }),
-    tags: ["aggregate", "$match", "$group", "$sort", "$sum"],
+    tags: ["groupingBy", "summingInt", "filter", "aggregation pattern"],
     timeEstimate: "12 min",
   },
   {
     id: "nosql-003",
-    title: "Update Documents with Operators",
+    title: "Document Update Pattern",
     category: "NoSQL",
     difficulty: "Medium",
-    description: `## Update Documents with $set and $push
+    description: `## Document Update Pattern in Java
 
-Using the \`products\` collection:
-1. **Update** the product named \`"Laptop"\` — set its \`stock\` to \`50\` and add \`"refurbished"\` to its \`tags\` array
-2. Return the updated document
+Simulate MongoDB's \`updateOne\` with \`$set\` and \`$push\` operators in Java.
+
+Given a list of product documents (as HashMaps), find the product named \`"Laptop"\` and:
+1. **Set** its \`stock\` to \`50\`
+2. **Push** \`"refurbished"\` to its \`tags\` list
+
+Print the updated product.
 
 **Expected Output:**
-\`\`\`json
-{
-  "name": "Laptop",
-  "price": 999,
-  "stock": 50,
-  "tags": ["electronics", "portable", "refurbished"]
-}
+\`\`\`
+{name=Laptop, price=999, stock=50, tags=[electronics, portable, refurbished]}
 \`\`\``,
-    starterCode: `// Update Laptop: set stock=50, push "refurbished" to tags
-db.products.updateOne(
-  // filter: find product named "Laptop"
-  // update: use $set for stock, $push for tags
-);
+    starterCode: `import java.util.*;
 
-// Return the updated product (excluding _id)
-const updated = db.products.findOne(
-  { name: "Laptop" },
-  { _id: 0 }
-);
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> products = new ArrayList<>(List.of(
+            new HashMap<>(Map.of("name", "Laptop", "price", 999, "stock", 15,
+                "tags", new ArrayList<>(List.of("electronics", "portable")))),
+            new HashMap<>(Map.of("name", "Phone", "price", 699, "stock", 30,
+                "tags", new ArrayList<>(List.of("electronics", "mobile"))))
+        ));
 
-return updated;`,
-    solutionCode: `db.products.updateOne(
-  { name: "Laptop" },
-  {
-    $set: { stock: 50 },
-    $push: { tags: "refurbished" }
-  }
-);
+        // Your code here
+    }
+}`,
+    solutionCode: `import java.util.*;
 
-const updated = db.products.findOne(
-  { name: "Laptop" },
-  { _id: 0 }
-);
+@SuppressWarnings("unchecked")
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> products = new ArrayList<>(List.of(
+            new HashMap<>(Map.of("name", "Laptop", "price", 999, "stock", 15,
+                "tags", new ArrayList<>(List.of("electronics", "portable")))),
+            new HashMap<>(Map.of("name", "Phone", "price", 699, "stock", 30,
+                "tags", new ArrayList<>(List.of("electronics", "mobile"))))
+        ));
 
-return updated;`,
+        products.stream()
+            .filter(p -> p.get("name").equals("Laptop"))
+            .findFirst()
+            .ifPresent(laptop -> {
+                laptop.put("stock", 50);
+                ((List<String>) laptop.get("tags")).add("refurbished");
+                System.out.println(laptop);
+            });
+    }
+}`,
     hints: [
-      "$set updates specific fields without replacing the entire document",
-      "$push appends a value to an existing array field",
-      "You can combine multiple update operators in a single updateOne() call",
-      "updateOne() finds the first matching document and updates it",
+      "Use stream().filter().findFirst() to simulate MongoDB's findOne/updateOne filter",
+      "Use .put() on the HashMap to simulate MongoDB's $set operator",
+      "Cast the tags field to List<String> and use .add() to simulate $push",
+      "ifPresent() safely handles the case where no matching document is found",
     ],
-    noSqlSetup: JSON.stringify({
-      products: [
-        { _id: 1, name: "Laptop", price: 999, stock: 15, tags: ["electronics", "portable"] },
-        { _id: 2, name: "Phone", price: 699, stock: 30, tags: ["electronics", "mobile"] },
-        { _id: 3, name: "Headphones", price: 149, stock: 50, tags: ["electronics", "audio"] },
-      ],
-    }),
-    tags: ["updateOne", "$set", "$push", "update operators"],
+    tags: ["HashMap", "findFirst", "put", "$set/$push pattern"],
     timeEstimate: "10 min",
   },
   {
     id: "nosql-004",
-    title: "Array Queries with $elemMatch",
+    title: "Nested Array Queries",
     category: "NoSQL",
     difficulty: "Hard",
-    description: `## Array Queries with $elemMatch
+    description: `## Nested Array Queries (elemMatch Pattern)
 
-The \`courses\` collection has documents with a \`students\` array containing embedded objects. Find all courses that have **at least one student** who scored **above 90 AND is enrolled** (not dropped).
+Simulate MongoDB's \`$elemMatch\` in Java. Given a list of course documents where each course has a \`students\` list of maps, find all courses that have **at least one student** with \`score > 90\` AND \`enrolled = true\`.
+
+Print the course name and level for each match.
 
 **Expected Output:**
-\`\`\`json
-[
-  { "course": "Algorithms", "level": "advanced" },
-  { "course": "Databases", "level": "intermediate" }
-]
+\`\`\`
+Algorithms (advanced)
+Databases (intermediate)
 \`\`\``,
-    starterCode: `// Use $elemMatch to query inside array of embedded docs
-const result = db.courses.find(
-  {
-    students: {
-      $elemMatch: {
-        // score > 90 AND enrolled = true
-      }
-    }
-  },
-  { course: 1, level: 1, _id: 0 }
-);
+    starterCode: `import java.util.*;
+import java.util.stream.*;
 
-return result;`,
-    solutionCode: `const result = db.courses.find(
-  {
-    students: {
-      $elemMatch: {
-        score: { $gt: 90 },
-        enrolled: true
-      }
-    }
-  },
-  { course: 1, level: 1, _id: 0 }
-);
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> courses = List.of(
+            Map.of("course", "Algorithms", "level", "advanced", "students", List.of(
+                Map.of("name", "Alice", "score", 95, "enrolled", true),
+                Map.of("name", "Bob", "score", 72, "enrolled", true)
+            )),
+            Map.of("course", "Web Dev", "level", "beginner", "students", List.of(
+                Map.of("name", "Charlie", "score", 88, "enrolled", true),
+                Map.of("name", "Diana", "score", 91, "enrolled", false)
+            )),
+            Map.of("course", "Databases", "level", "intermediate", "students", List.of(
+                Map.of("name", "Eve", "score", 97, "enrolled", true),
+                Map.of("name", "Frank", "score", 65, "enrolled", true)
+            ))
+        );
 
-return result;`,
+        // Your code here
+    }
+}`,
+    solutionCode: `import java.util.*;
+import java.util.stream.*;
+
+@SuppressWarnings("unchecked")
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> courses = List.of(
+            Map.of("course", "Algorithms", "level", "advanced", "students", List.of(
+                Map.of("name", "Alice", "score", 95, "enrolled", true),
+                Map.of("name", "Bob", "score", 72, "enrolled", true)
+            )),
+            Map.of("course", "Web Dev", "level", "beginner", "students", List.of(
+                Map.of("name", "Charlie", "score", 88, "enrolled", true),
+                Map.of("name", "Diana", "score", 91, "enrolled", false)
+            )),
+            Map.of("course", "Databases", "level", "intermediate", "students", List.of(
+                Map.of("name", "Eve", "score", 97, "enrolled", true),
+                Map.of("name", "Frank", "score", 65, "enrolled", true)
+            ))
+        );
+
+        courses.stream()
+            .filter(c -> ((List<Map<String, Object>>) c.get("students")).stream()
+                .anyMatch(s -> (int) s.get("score") > 90 && (boolean) s.get("enrolled")))
+            .forEach(c -> System.out.println(c.get("course") + " (" + c.get("level") + ")"));
+    }
+}`,
     hints: [
-      "$elemMatch matches documents where at least one array element satisfies ALL conditions",
-      "Without $elemMatch, multiple conditions could match across different array elements (not what you want)",
-      "Use $gt: 90 for score greater than 90",
-      "Boolean fields can be matched directly: { enrolled: true }",
+      "Use .anyMatch() on the students list to simulate $elemMatch — it checks if ANY element satisfies ALL conditions",
+      "Cast c.get(\"students\") to List<Map<String, Object>> to access nested documents",
+      "Combine multiple conditions with && inside anyMatch, just like $elemMatch requires all conditions on the same element",
+      "Without anyMatch, separate filter conditions could match across different students (same pitfall as not using $elemMatch in MongoDB)",
     ],
-    noSqlSetup: JSON.stringify({
-      courses: [
-        {
-          _id: 1,
-          course: "Algorithms",
-          level: "advanced",
-          students: [
-            { name: "Alice", score: 95, enrolled: true },
-            { name: "Bob", score: 72, enrolled: true },
-          ],
-        },
-        {
-          _id: 2,
-          course: "Web Dev",
-          level: "beginner",
-          students: [
-            { name: "Charlie", score: 88, enrolled: true },
-            { name: "Diana", score: 91, enrolled: false },
-          ],
-        },
-        {
-          _id: 3,
-          course: "Databases",
-          level: "intermediate",
-          students: [
-            { name: "Eve", score: 97, enrolled: true },
-            { name: "Frank", score: 65, enrolled: true },
-          ],
-        },
-      ],
-    }),
-    tags: ["$elemMatch", "array query", "embedded documents"],
+    tags: ["anyMatch", "nested documents", "$elemMatch pattern", "List<Map>"],
     timeEstimate: "15 min",
   },
   {
     id: "nosql-005",
-    title: "$lookup — Join Collections",
+    title: "$lookup — Join Pattern",
     category: "NoSQL",
     difficulty: "Hard",
-    description: `## $lookup — Join Two Collections
+    description: `## $lookup Join Pattern in Java
 
-Use the aggregation pipeline's \`$lookup\` stage to join \`orders\` with \`customers\` (by \`customerId\`). Return each order with the customer's **name** and **email**.
+Simulate MongoDB's \`$lookup\` aggregation stage in Java. Given two collections — \`orders\` and \`customers\` — join them on \`customerId\` to enrich each order with the customer's **name** and **email**.
 
 **Expected Output:**
-\`\`\`json
-[
-  { "orderId": "ORD-001", "amount": 250, "customerName": "Alice", "email": "alice@example.com" },
-  { "orderId": "ORD-002", "amount": 89, "customerName": "Bob", "email": "bob@example.com" },
-  { "orderId": "ORD-003", "amount": 420, "customerName": "Alice", "email": "alice@example.com" }
-]
+\`\`\`
+ORD-001 | amount=250 | Alice (alice@example.com)
+ORD-002 | amount=89 | Bob (bob@example.com)
+ORD-003 | amount=420 | Alice (alice@example.com)
 \`\`\``,
-    starterCode: `const result = db.orders.aggregate([
-  {
-    $lookup: {
-      from: // collection to join
-      localField: // field in orders
-      foreignField: // field in customers
-      as: // output array name
-    }
-  },
-  {
-    $project: {
-      _id: 0,
-      orderId: 1,
-      amount: 1,
-      customerName: // from the joined data
-      email: // from the joined data
-    }
-  }
-]);
+    starterCode: `import java.util.*;
+import java.util.stream.*;
 
-return result;`,
-    solutionCode: `const result = db.orders.aggregate([
-  {
-    $lookup: {
-      from: "customers",
-      localField: "customerId",
-      foreignField: "_id",
-      as: "customerInfo"
-    }
-  },
-  {
-    $project: {
-      _id: 0,
-      orderId: 1,
-      amount: 1,
-      customerName: { $arrayElemAt: ["$customerInfo.name", 0] },
-      email: { $arrayElemAt: ["$customerInfo.email", 0] }
-    }
-  }
-]);
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> orders = List.of(
+            Map.of("orderId", "ORD-001", "customerId", 1, "amount", 250),
+            Map.of("orderId", "ORD-002", "customerId", 2, "amount", 89),
+            Map.of("orderId", "ORD-003", "customerId", 1, "amount", 420)
+        );
 
-return result;`,
+        List<Map<String, Object>> customers = List.of(
+            Map.of("_id", 1, "name", "Alice", "email", "alice@example.com"),
+            Map.of("_id", 2, "name", "Bob", "email", "bob@example.com"),
+            Map.of("_id", 3, "name", "Charlie", "email", "charlie@example.com")
+        );
+
+        // Your code here
+    }
+}`,
+    solutionCode: `import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Map<String, Object>> orders = List.of(
+            Map.of("orderId", "ORD-001", "customerId", 1, "amount", 250),
+            Map.of("orderId", "ORD-002", "customerId", 2, "amount", 89),
+            Map.of("orderId", "ORD-003", "customerId", 1, "amount", 420)
+        );
+
+        List<Map<String, Object>> customers = List.of(
+            Map.of("_id", 1, "name", "Alice", "email", "alice@example.com"),
+            Map.of("_id", 2, "name", "Bob", "email", "bob@example.com"),
+            Map.of("_id", 3, "name", "Charlie", "email", "charlie@example.com")
+        );
+
+        Map<Integer, Map<String, Object>> customerMap = customers.stream()
+            .collect(Collectors.toMap(c -> (int) c.get("_id"), c -> c));
+
+        orders.forEach(order -> {
+            Map<String, Object> customer = customerMap.get(order.get("customerId"));
+            System.out.println(order.get("orderId") + " | amount=" + order.get("amount")
+                + " | " + customer.get("name") + " (" + customer.get("email") + ")");
+        });
+    }
+}`,
     hints: [
-      "$lookup joins documents from another collection into an array field",
-      "localField matches orders.customerId; foreignField matches customers._id",
-      "The as field stores the joined documents as an array in each document",
-      "$arrayElemAt: [\"$array\", 0] gets the first element from the joined array",
+      "Build a lookup Map from the customers collection using Collectors.toMap() — this simulates creating an index for $lookup",
+      "Use the customer's _id as the map key and the full document as the value",
+      "For each order, look up the customer by customerId from the map",
+      "This pattern mirrors MongoDB $lookup: match localField (customerId) to foreignField (_id)",
     ],
-    noSqlSetup: JSON.stringify({
-      orders: [
-        { _id: 1, orderId: "ORD-001", customerId: 1, amount: 250 },
-        { _id: 2, orderId: "ORD-002", customerId: 2, amount: 89 },
-        { _id: 3, orderId: "ORD-003", customerId: 1, amount: 420 },
-      ],
-      customers: [
-        { _id: 1, name: "Alice", email: "alice@example.com" },
-        { _id: 2, name: "Bob", email: "bob@example.com" },
-        { _id: 3, name: "Charlie", email: "charlie@example.com" },
-      ],
-    }),
-    tags: ["$lookup", "join", "$project", "$arrayElemAt"],
+    tags: ["$lookup pattern", "Collectors.toMap", "join", "index"],
     timeEstimate: "18 min",
   },
 ];

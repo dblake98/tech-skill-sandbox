@@ -41,7 +41,7 @@ const CATEGORY_LANGUAGE: Record<string, string> = {
   "Java Streams": "java",
   CompletableFuture: "java",
   ExecutorService: "java",
-  NoSQL: "javascript",
+  NoSQL: "java",
 };
 
 const CATEGORY_COLORS: Record<string, string> = {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -11,7 +12,8 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Database, Layers, Zap, Clock, FileJson, BookOpen, CheckCircle2 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Database, Layers, Zap, Clock, FileJson, BookOpen, CheckCircle2, ChevronDown } from "lucide-react";
 import type { Category } from "@shared/schema";
 import { challenges } from "@shared/challenges";
 import { useProgress } from "@/hooks/use-auth";
@@ -35,6 +37,22 @@ export function AppSidebar() {
   const currentChallengeId = location.split("/challenge/")[1];
   const { completedChallenges, isComplete } = useProgress();
 
+  const activeCategoryLabel = currentChallengeId
+    ? challenges.find((c) => c.id === currentChallengeId)?.category
+    : undefined;
+
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    categories.forEach((cat) => {
+      initial[cat.label] = cat.label === activeCategoryLabel || !activeCategoryLabel;
+    });
+    return initial;
+  });
+
+  const toggleCategory = (label: string) => {
+    setOpenCategories((prev) => ({ ...prev, [label]: !prev[label] }));
+  };
+
   return (
     <Sidebar>
       <SidebarHeader className="px-4 py-4 border-b border-sidebar-border">
@@ -55,48 +73,60 @@ export function AppSidebar() {
         {categories.map((cat) => {
           const catChallenges = challenges.filter((c) => c.category === cat.label);
           const completedCount = catChallenges.filter((c) => isComplete(c.id)).length;
+          const isOpen = openCategories[cat.label] ?? true;
+
           return (
-            <SidebarGroup key={cat.label}>
-              <SidebarGroupLabel className="flex items-center gap-2">
-                <cat.icon className={`w-3.5 h-3.5 ${cat.color}`} />
-                <span>{cat.label}</span>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {completedCount > 0 ? `${completedCount}/` : ""}{catChallenges.length}
-                </span>
-              </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {catChallenges.map((challenge) => {
-                    const isActive = currentChallengeId === challenge.id;
-                    const completed = isComplete(challenge.id);
-                    return (
-                      <SidebarMenuItem key={challenge.id}>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={isActive}
-                          data-testid={`link-challenge-${challenge.id}`}
-                        >
-                          <Link href={`/challenge/${challenge.id}`}>
-                            <div className="flex items-center gap-2 w-full min-w-0">
-                              {completed ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
-                              ) : (
-                                <div className="w-3.5 h-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
-                              )}
-                              <span className={`truncate text-sm flex-1 min-w-0 ${completed ? "text-muted-foreground" : ""}`}>
-                                {challenge.title}
-                              </span>
-                              <span className={`text-xs px-1.5 py-0.5 rounded-sm font-medium shrink-0 ${difficultyColors[challenge.difficulty]}`}>
-                                {challenge.difficulty[0]}
-                              </span>
-                            </div>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
+            <SidebarGroup key={cat.label} className="py-0">
+              <Collapsible open={isOpen} onOpenChange={() => toggleCategory(cat.label)}>
+                <CollapsibleTrigger asChild>
+                  <SidebarGroupLabel
+                    className="flex items-center gap-2 cursor-pointer hover:bg-sidebar-accent rounded-md transition-colors w-full"
+                    data-testid={`toggle-category-${cat.label.replace(/\s+/g, "-")}`}
+                  >
+                    <cat.icon className={`w-3.5 h-3.5 ${cat.color}`} />
+                    <span className="flex-1 text-left">{cat.label}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {completedCount > 0 ? `${completedCount}/` : ""}{catChallenges.length}
+                    </span>
+                    <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 ${isOpen ? "" : "-rotate-90"}`} />
+                  </SidebarGroupLabel>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {catChallenges.map((challenge) => {
+                        const isActive = currentChallengeId === challenge.id;
+                        const completed = isComplete(challenge.id);
+                        return (
+                          <SidebarMenuItem key={challenge.id}>
+                            <SidebarMenuButton
+                              asChild
+                              isActive={isActive}
+                              data-testid={`link-challenge-${challenge.id}`}
+                            >
+                              <Link href={`/challenge/${challenge.id}`}>
+                                <div className="flex items-center gap-2 w-full min-w-0">
+                                  {completed ? (
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                                  ) : (
+                                    <div className="w-3.5 h-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
+                                  )}
+                                  <span className={`truncate text-sm flex-1 min-w-0 ${completed ? "text-muted-foreground" : ""}`}>
+                                    {challenge.title}
+                                  </span>
+                                  <span className={`text-xs px-1.5 py-0.5 rounded-sm font-medium shrink-0 ${difficultyColors[challenge.difficulty]}`}>
+                                    {challenge.difficulty[0]}
+                                  </span>
+                                </div>
+                              </Link>
+                            </SidebarMenuButton>
+                          </SidebarMenuItem>
+                        );
+                      })}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </CollapsibleContent>
+              </Collapsible>
             </SidebarGroup>
           );
         })}

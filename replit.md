@@ -60,7 +60,9 @@ client/src/
 - **Java Streams** (5): filter+map, groupingBy, flatMap, sorted+limit, mapToInt+average
 - **CompletableFuture** (4): supplyAsync+thenApply, thenCompose, allOf, exceptionally
 - **ExecutorService** (3): Fixed thread pool, invokeAll, ScheduledExecutorService
-- **NoSQL** (4): find+projection, aggregate pipeline, updateOne ($set/$push), $elemMatch, $lookup
+- **NoSQL** (5): Document queries, aggregation pipelines, update patterns, nested array queries ($elemMatch), $lookup joins — all implemented in Java using Streams + Maps to simulate MongoDB driver patterns
+
+Starter code is minimal (imports + data setup + "// Your code here") to avoid giving away the solution structure.
 
 ## API Endpoints
 - `GET /api/challenges` - list all challenges
