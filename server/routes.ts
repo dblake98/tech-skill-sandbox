@@ -1,19 +1,18 @@
 import type { Express } from "express";
 import { type Server } from "http";
 import passport from "passport";
-import { challenges, getChallengeById } from "@shared/challenges";
+import { exercises, getExerciseById, getRandomExercise, resolveExerciseId } from "@shared/exercises";
 import { executeSql } from "./executor/sqlExecutor";
 import { executeJava } from "./executor/javaExecutor";
 import { storage } from "./storage";
 import { requireAuth } from "./auth";
-import type { ExecuteRequest, HintRequest, Category } from "@shared/schema";
+import type { ExecuteRequest, HintRequest, ExecutionType } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
 
-  // ===== AUTH ROUTES =====
   app.get("/api/auth/github", (req, res, next) => {
     if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) {
       return res.status(500).json({ error: "GitHub OAuth is not configured" });
@@ -47,66 +46,75 @@ export async function registerRoutes(
     });
   });
 
-  // ===== PROGRESS ROUTES =====
   app.get("/api/progress", requireAuth, async (req, res) => {
     try {
       const progress = await storage.getProgressByUserId(req.user!.id);
-      const completedIds = progress.map((p) => p.challengeId);
-      res.json({ completedChallenges: completedIds });
+      const completedIds = progress.map((p) => resolveExerciseId(p.challengeId));
+      const uniqueIds = [...new Set(completedIds)];
+      res.json({ completedChallenges: uniqueIds });
     } catch (err) {
       res.status(500).json({ error: "Failed to fetch progress" });
     }
   });
 
-  // ===== CHALLENGE ROUTES =====
+  app.get("/api/exercises", (_req, res) => {
+    res.json(exercises);
+  });
+
   app.get("/api/challenges", (_req, res) => {
-    res.json(challenges);
+    res.json(exercises);
+  });
+
+  app.get("/api/exercises/:id", (req, res) => {
+    const exercise = getExerciseById(req.params.id);
+    if (!exercise) {
+      res.status(404).json({ error: "Exercise not found" });
+      return;
+    }
+    res.json(exercise);
   });
 
   app.get("/api/challenges/:id", (req, res) => {
-    const challenge = getChallengeById(req.params.id);
-    if (!challenge) {
-      res.status(404).json({ error: "Challenge not found" });
+    const exercise = getExerciseById(req.params.id);
+    if (!exercise) {
+      res.status(404).json({ error: "Exercise not found" });
       return;
     }
-    res.json(challenge);
+    res.json(exercise);
   });
 
   app.post("/api/execute", async (req, res) => {
-    const { code, challengeId, language } = req.body as ExecuteRequest;
+    const body = req.body as ExecuteRequest;
+    const code = body.code;
+    const challengeId = body.challengeId;
+    const executionType = body.executionType || (body as any).language;
 
-    if (!code || !challengeId || !language) {
-      res.status(400).json({ error: "Missing required fields: code, challengeId, language" });
+    if (!code || !challengeId) {
+      res.status(400).json({ error: "Missing required fields: code, challengeId" });
       return;
     }
 
-    const challenge = getChallengeById(challengeId);
-    if (!challenge) {
-      res.status(404).json({ error: "Challenge not found" });
+    const exercise = getExerciseById(challengeId);
+    if (!exercise) {
+      res.status(404).json({ error: "Exercise not found" });
       return;
     }
+
+    const execType: ExecutionType = executionType || exercise.executionType;
 
     try {
       let result;
-      const cat = language as Category;
 
-      if (cat === "SQL") {
-        result = executeSql(code, challenge);
-      } else if (
-        cat === "Java Streams" ||
-        cat === "CompletableFuture" ||
-        cat === "ExecutorService" ||
-        cat === "NoSQL"
-      ) {
-        result = await executeJava(code, challenge);
+      if (execType === "sql") {
+        result = executeSql(code, exercise);
       } else {
-        res.status(400).json({ error: `Unsupported language: ${language}` });
-        return;
+        result = await executeJava(code, exercise);
       }
 
+      const resolvedId = resolveExerciseId(challengeId);
       if (result.passed && req.isAuthenticated() && req.user) {
         try {
-          await storage.markChallengeComplete(req.user.id, challengeId);
+          await storage.markChallengeComplete(req.user.id, resolvedId);
         } catch (e) {
           console.error("Failed to save progress:", e);
         }
@@ -122,86 +130,114 @@ export async function registerRoutes(
   app.post("/api/hint", (req, res) => {
     const { code, challengeId } = req.body as HintRequest;
 
-    const challenge = getChallengeById(challengeId);
-    if (!challenge) {
-      res.status(404).json({ error: "Challenge not found" });
+    const exercise = getExerciseById(challengeId);
+    if (!exercise) {
+      res.status(404).json({ error: "Exercise not found" });
       return;
     }
 
     const userCodeLength = code?.trim().length ?? 0;
-    const isBlank = userCodeLength < 10 || code === challenge.starterCode.trim();
+    const isBlank = userCodeLength < 10 || code === exercise.starterCode.trim();
 
     let feedback = "";
     if (isBlank) {
-      feedback = `Start with the basic structure. ${challenge.hints[0]}`;
+      feedback = `Start with the basic structure. ${exercise.hints[0]}`;
     } else {
-      feedback = analyzeCode(code, challenge);
+      feedback = analyzeCode(code, exercise);
     }
 
     res.json({
       feedback,
-      hints: challenge.hints,
-      solutionApproach: getApproachHint(challenge),
+      hints: exercise.hints,
+      solutionApproach: getApproachHint(exercise),
     });
   });
 
   return httpServer;
 }
 
-function analyzeCode(code: string, challenge: { id: string; hints: string[]; category: string }): string {
-  const c = challenge;
+function analyzeCode(code: string, exercise: { id: string; hints: string[]; skill: string; area: string }): string {
+  const e = exercise;
 
-  if (c.category === "SQL") {
-    if (!code.toUpperCase().includes("SELECT")) return "Your query needs a SELECT statement. " + c.hints[0];
-    if (c.id === "sql-001" && !code.toUpperCase().includes("WHERE")) return "You need a WHERE clause to filter by department. " + c.hints[0];
-    if (c.id === "sql-002" && !code.toUpperCase().includes("JOIN")) return "This challenge requires a JOIN to combine the two tables. " + c.hints[0];
-    if (c.id === "sql-003" && !code.toUpperCase().includes("GROUP BY")) return "Use GROUP BY to aggregate results by department. " + c.hints[1];
-    if (c.id === "sql-003" && !code.toUpperCase().includes("HAVING")) return "After GROUP BY, use HAVING to filter groups with more than 2 employees. " + c.hints[1];
-    if (c.id === "sql-004" && !code.toUpperCase().includes("OVER")) return "Window functions require the OVER() clause with PARTITION BY. " + c.hints[0];
-    if (c.id === "sql-005" && !code.toUpperCase().includes("WITH")) return "Use a CTE (WITH clause) to compute ranks first, then filter. " + c.hints[0];
+  if (e.area === "Databases" && (e.skill === "SQL — DDL" || e.skill === "SQL — DML")) {
+    if (!code.toUpperCase().includes("SELECT") && !code.toUpperCase().includes("CREATE") && !code.toUpperCase().includes("ALTER")) {
+      return "Your query needs a SQL statement. " + e.hints[0];
+    }
+    if (e.id.includes("basic-select") && !code.toUpperCase().includes("WHERE")) return "You need a WHERE clause to filter. " + e.hints[0];
+    if (e.id.includes("join-tables") && !code.toUpperCase().includes("JOIN")) return "This exercise requires a JOIN. " + e.hints[0];
+    if (e.id.includes("aggregation") && !code.toUpperCase().includes("GROUP BY")) return "Use GROUP BY to aggregate results. " + e.hints[1];
+    if (e.id.includes("aggregation") && !code.toUpperCase().includes("HAVING")) return "After GROUP BY, use HAVING to filter groups. " + e.hints[1];
+    if (e.id.includes("window-functions") && !code.toUpperCase().includes("OVER")) return "Window functions require the OVER() clause. " + e.hints[0];
+    if (e.id.includes("cte") && !code.toUpperCase().includes("WITH")) return "Use a CTE (WITH clause) to compute ranks first. " + e.hints[0];
+    if (e.id.includes("subqueries") && !code.toUpperCase().includes("SELECT") ) return "You need a subquery inside your main query. " + e.hints[0];
+    if (e.id.includes("case-expressions") && !code.toUpperCase().includes("CASE")) return "Use a CASE WHEN expression for conditional logic. " + e.hints[0];
   }
 
-  if (c.category === "Java Streams") {
-    if (!code.includes(".stream()")) return "Start with list.stream() to create a stream pipeline. " + c.hints[0];
-    if (c.id === "streams-001" && !code.includes(".filter(")) return "After stream(), add .filter(n -> n % 2 == 0) to keep even numbers only. " + c.hints[0];
-    if (c.id === "streams-001" && !code.includes(".map(")) return "After filtering, use .map(n -> n * n) to square each number. " + c.hints[1];
-    if (c.id === "streams-002" && !code.includes("groupingBy")) return "Use Collectors.groupingBy() with a classifier function. " + c.hints[0];
-    if (c.id === "streams-003" && !code.includes("flatMap")) return "Use flatMap(s -> Arrays.stream(s.split(\" \"))) to split sentences into words. " + c.hints[0];
+  if (e.skill === "Streams") {
+    if (!code.includes(".stream()")) return "Start with .stream() to create a stream pipeline. " + e.hints[0];
+    if (e.id.includes("filter-transform") && !code.includes(".filter(")) return "After stream(), add .filter() to keep even numbers. " + e.hints[0];
+    if (e.id.includes("filter-transform") && !code.includes(".map(")) return "After filtering, use .map() to transform each element. " + e.hints[1];
+    if (e.id.includes("group-by-key") && !code.includes("groupingBy")) return "Use Collectors.groupingBy() with a classifier function. " + e.hints[0];
+    if (e.id.includes("flatmap") && !code.includes("flatMap")) return "Use flatMap() to split and flatten nested elements. " + e.hints[0];
+    if (e.id.includes("reduce") && !code.includes("reduce")) return "Use .reduce() with an identity and accumulator. " + e.hints[0];
+    if (e.id.includes("partitioning") && !code.includes("partitioningBy")) return "Use Collectors.partitioningBy() with a predicate. " + e.hints[0];
   }
 
-  if (c.category === "CompletableFuture") {
-    if (!code.includes("CompletableFuture")) return "You need to use CompletableFuture for async execution. " + c.hints[0];
-    if (c.id === "cf-001" && !code.includes("supplyAsync")) return "Use CompletableFuture.supplyAsync(() -> ...) to start the async computation. " + c.hints[0];
-    if (c.id === "cf-002" && code.includes("thenApply") && !code.includes("thenCompose")) return "When your function returns a CompletableFuture, use thenCompose() not thenApply(). " + c.hints[1];
-    if (c.id === "cf-003" && !code.includes("allOf")) return "Use CompletableFuture.allOf(f1, f2, f3) to wait for all futures simultaneously. " + c.hints[0];
-    if (c.id === "cf-004" && !code.includes("exceptionally")) return "Use .exceptionally(ex -> fallbackValue) to handle errors in the pipeline. " + c.hints[0];
+  if (e.skill === "Concurrency") {
+    if (e.id.includes("supply-async") && !code.includes("supplyAsync")) return "Use CompletableFuture.supplyAsync() to start the computation. " + e.hints[0];
+    if (e.id.includes("compose-async") && code.includes("thenApply") && !code.includes("thenCompose")) return "Use thenCompose() when chaining futures, not thenApply(). " + e.hints[1];
+    if (e.id.includes("parallel-futures") && !code.includes("allOf")) return "Use CompletableFuture.allOf() to wait for all futures. " + e.hints[0];
+    if (e.id.includes("error-handling") && !code.includes("exceptionally")) return "Use .exceptionally() to handle errors gracefully. " + e.hints[0];
+    if (e.id.includes("combine-futures") && !code.includes("thenCombine")) return "Use .thenCombine() to merge two independent futures. " + e.hints[0];
+    if (e.id.includes("fixed-thread-pool") && !code.includes("submit")) return "Use executor.submit(callable) to submit tasks. " + e.hints[1];
+    if (e.id.includes("invoke-all") && !code.includes("invokeAll")) return "Use executor.invokeAll(taskList) to execute all tasks. " + e.hints[0];
   }
 
-  if (c.category === "ExecutorService") {
-    if (!code.includes("ExecutorService") && !code.includes("executor")) return "Create an ExecutorService using Executors.newFixedThreadPool(n). " + c.hints[0];
-    if (c.id === "es-001" && !code.includes("submit")) return "Use executor.submit(callable) to submit tasks. " + c.hints[1];
-    if (c.id === "es-002" && !code.includes("invokeAll")) return "Use executor.invokeAll(taskList) to execute all Callables. " + c.hints[0];
+  if (e.skill === "Collections") {
+    if (e.id.includes("hashmap") && !code.includes("HashMap")) return "Create a HashMap to store key-value pairs. " + e.hints[0];
+    if (e.id.includes("frequency") && !code.includes("Map")) return "Use a Map to count frequencies. " + e.hints[0];
+    if (e.id.includes("stack-queue") && !code.includes("ArrayDeque")) return "Use ArrayDeque for both stack and queue. " + e.hints[0];
+    if (e.id.includes("treemap") && !code.includes("TreeMap")) return "Use TreeMap for sorted key operations. " + e.hints[0];
+    if (e.id.includes("priority-queue") && !code.includes("PriorityQueue")) return "Use PriorityQueue with a custom Comparator. " + e.hints[0];
   }
 
-  if (c.category === "NoSQL") {
-    if (!code.includes(".stream()")) return "Use Java Streams to process the document collections. " + c.hints[0];
-    if (c.id === "nosql-001" && !code.includes(".filter(")) return "Use .filter() to find documents matching your condition. " + c.hints[0];
-    if (c.id === "nosql-002" && !code.includes("groupingBy")) return "Use Collectors.groupingBy() to group documents by category. " + c.hints[1];
-    if (c.id === "nosql-003" && !code.includes(".put(")) return "Use .put() on the HashMap to update fields, simulating $set. " + c.hints[2];
-    if (c.id === "nosql-004" && !code.includes("anyMatch")) return "Use .anyMatch() on the students list to simulate $elemMatch. " + c.hints[0];
-    if (c.id === "nosql-005" && !code.includes("toMap")) return "Build a lookup Map from customers using Collectors.toMap(). " + c.hints[0];
+  if (e.skill === "NoSQL Patterns") {
+    if (!code.includes(".stream()")) return "Use Java Streams to process the document collections. " + e.hints[0];
+    if (e.id.includes("query-documents") && !code.includes(".filter(")) return "Use .filter() to find matching documents. " + e.hints[0];
+    if (e.id.includes("aggregation-pipeline") && !code.includes("groupingBy")) return "Use Collectors.groupingBy() to group documents. " + e.hints[1];
+    if (e.id.includes("document-updates") && !code.includes(".put(")) return "Use .put() on the HashMap to update fields. " + e.hints[2];
+    if (e.id.includes("nested-array") && !code.includes("anyMatch")) return "Use .anyMatch() to simulate $elemMatch. " + e.hints[0];
+    if (e.id.includes("join-pattern") && !code.includes("toMap")) return "Build a lookup Map using Collectors.toMap(). " + e.hints[0];
   }
 
-  return `You're on the right track! ${c.hints[Math.floor(Math.random() * c.hints.length)]}`;
+  if (e.area === "Spring & Spring Boot") {
+    if (e.skill === "Controllers" && !code.includes("RestController") && !code.includes("ControllerAdvice")) {
+      return "Add the required Spring annotations to your controller. " + e.hints[0];
+    }
+    if (e.skill === "Services" && !code.includes("Service") && !code.includes("Transactional")) {
+      return "Add the @Service annotation to your service class. " + e.hints[0];
+    }
+    if (e.skill === "ORM" && !code.includes("Entity")) {
+      return "Add the @Entity annotation to your class. " + e.hints[0];
+    }
+  }
+
+  return `You're on the right track! ${e.hints[Math.floor(Math.random() * e.hints.length)]}`;
 }
 
-function getApproachHint(challenge: { category: string }): string {
+function getApproachHint(exercise: { skill: string; area: string }): string {
   const approaches: Record<string, string> = {
-    "SQL": "Build the query incrementally — SELECT first, then add WHERE/JOIN/GROUP BY/HAVING one at a time.",
-    "Java Streams": "Build the pipeline step by step: source -> filter -> transform -> collect.",
-    "CompletableFuture": "Think about whether operations are sequential (thenCompose) or transformations (thenApply).",
-    "ExecutorService": "Always shutdown() the executor when done. Use Future.get() to retrieve results.",
-    "NoSQL": "Simulate MongoDB operations using Java Streams and Maps. Think of documents as Map<String, Object>.",
+    "Streams": "Build the pipeline step by step: source -> filter -> transform -> collect.",
+    "Concurrency": "Think about whether operations are sequential (thenCompose) or can run in parallel (allOf).",
+    "Collections": "Choose the right collection type for the job — HashMap for key-value, TreeMap for sorted, Deque for stack/queue.",
+    "SQL — DDL": "Build your CREATE TABLE statement with constraints, then verify with SELECT.",
+    "SQL — DML": "Build the query incrementally — SELECT first, then add WHERE/JOIN/GROUP BY one at a time.",
+    "NoSQL Patterns": "Simulate MongoDB operations using Java Streams and Maps. Think of documents as Map<String, Object>.",
+    "Controllers": "Focus on the annotations — @RestController, @GetMapping, @PostMapping — and the method signatures.",
+    "Services": "Services encapsulate business logic. Think about @Service, dependency injection, and @Transactional boundaries.",
+    "Repository": "Spring Data JPA derives queries from method names. Think findBy + PropertyName.",
+    "ORM": "JPA entities map Java classes to database tables. Focus on @Entity, @Id, and relationship annotations.",
+    "Caching": "@Cacheable caches results, @CacheEvict clears cache, @CachePut updates cache.",
   };
-  return approaches[challenge.category] ?? "Break down the problem into smaller steps.";
+  return approaches[exercise.skill] ?? "Break down the problem into smaller steps.";
 }

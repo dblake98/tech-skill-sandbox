@@ -2,8 +2,7 @@ import { execSync, exec } from "child_process";
 import { writeFileSync, mkdirSync, rmSync, existsSync } from "fs";
 import { join } from "path";
 import { randomUUID } from "crypto";
-import type { ExecuteResult } from "@shared/schema";
-import type { Challenge } from "@shared/schema";
+import type { ExecuteResult, Exercise } from "@shared/schema";
 
 const JAVA_TIMEOUT = 10000;
 const TEMP_DIR = "/tmp/java_sandbox";
@@ -16,7 +15,7 @@ function ensureTempDir() {
 
 export async function executeJava(
   code: string,
-  challenge: Challenge
+  exercise: Exercise
 ): Promise<ExecuteResult> {
   const start = Date.now();
   ensureTempDir();
@@ -73,7 +72,7 @@ export async function executeJava(
           }
 
           const output = stdout.trim();
-          const passed = validateJavaOutput(output, challenge);
+          const passed = validateJavaOutput(output, exercise);
 
           resolve({
             output: output || "(no output)",
@@ -102,40 +101,75 @@ function extractClassName(code: string): string | null {
   return match ? match[1] : null;
 }
 
-function validateJavaOutput(output: string, challenge: Challenge): boolean {
-  switch (challenge.id) {
-    case "streams-001":
+function validateJavaOutput(output: string, exercise: Exercise): boolean {
+  switch (exercise.id) {
+    case "core-java.streams.filter-transform":
       return output.includes("[4, 16, 36, 64, 100]");
-    case "streams-002":
+    case "core-java.streams.group-by-key":
       return (
         output.includes("a=[apple, avocado, apricot]") ||
         (output.includes("apple") && output.includes("avocado") && output.includes("apricot"))
       );
-    case "streams-003":
+    case "core-java.streams.flatmap-deduplicate":
       return output.includes("[are, great, hello, java, streams, world]");
-    case "streams-004":
+    case "core-java.streams.top-n-sorting":
       return output.includes("150");
-    case "streams-005":
+    case "core-java.streams.statistics":
       return output.includes("81.17");
-    case "cf-001":
-      return output.includes("3628800");
-    case "cf-002":
-      return output.includes("Profile:") && output.includes("42");
-    case "cf-003":
-      return output.includes("94.97");
-    case "cf-004":
-      return output.includes("FALLBACK_DATA") && output.includes("Simulated network failure");
-    case "es-001":
+    case "core-java.streams.reduce-accumulate":
+      return output.includes("Sum: 15") && output.includes("Product: 120");
+    case "core-java.streams.partitioning":
+      return (output.includes("[2, 4, 6, 8]") && output.includes("[1, 3, 5, 7]")) ||
+        (output.includes("true=") && output.includes("false="));
+
+    case "core-java.concurrency.fixed-thread-pool":
       return output.includes("[1, 4, 9, 16, 25]");
-    case "es-002":
+    case "core-java.concurrency.invoke-all":
       return (
         output.includes("Hello, Alice!") &&
         output.includes("Hello, Bob!") &&
         output.includes("Hello, Charlie!")
       );
-    case "es-003":
+    case "core-java.concurrency.scheduled-tasks":
       return output.includes("Heartbeat: 1") && output.includes("Heartbeat: 3");
+    case "core-java.concurrency.supply-async":
+      return output.includes("3628800");
+    case "core-java.concurrency.compose-async":
+      return output.includes("Profile:") && output.includes("42");
+    case "core-java.concurrency.parallel-futures":
+      return output.includes("94.97");
+    case "core-java.concurrency.error-handling":
+      return output.includes("FALLBACK_DATA") && output.includes("Simulated network failure");
+    case "core-java.concurrency.combine-futures":
+      return output.includes("Alice") && output.includes("95");
+
+    case "core-java.collections.hashmap-ops":
+      return output.includes("France") && output.includes("Paris");
+    case "core-java.collections.frequency-counter":
+      return output.includes("apple") && output.includes("3");
+    case "core-java.collections.stack-queue":
+      return (output.includes("3, 2, 1") || output.includes("3,2,1")) &&
+        (output.includes("1, 2, 3") || output.includes("1,2,3"));
+    case "core-java.collections.treemap-navigable":
+      return output.includes("Carol") && output.includes("David");
+    case "core-java.collections.priority-queue":
+      return output.includes("Bug fix") || output.includes("1)");
+
+    case "databases.nosql.query-documents":
+      return output.includes("Alice") && output.includes("Charlie") && output.includes("Diana");
+    case "databases.nosql.aggregation-pipeline":
+      return output.includes("electronics") && output.includes("2400");
+    case "databases.nosql.document-updates":
+      return output.includes("stock=50") && output.includes("refurbished");
+    case "databases.nosql.nested-array-queries":
+      return output.includes("Algorithms") && output.includes("Databases");
+    case "databases.nosql.join-pattern":
+      return output.includes("ORD-001") && output.includes("Alice") && output.includes("alice@example.com");
+
     default:
+      if (exercise.area === "Spring & Spring Boot") {
+        return output.includes("PASS");
+      }
       return output.length > 0;
   }
 }

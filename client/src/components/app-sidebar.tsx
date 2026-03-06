@@ -13,18 +13,16 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Database, Layers, Zap, Clock, FileJson, BookOpen, CheckCircle2, ChevronDown } from "lucide-react";
-import type { Category } from "@shared/schema";
-import { challenges } from "@shared/challenges";
+import { Coffee, Database, Leaf, BookOpen, CheckCircle2, ChevronDown } from "lucide-react";
+import type { Area, Skill } from "@shared/schema";
+import { exercises, areas, skillsByArea } from "@shared/exercises";
 import { useProgress } from "@/hooks/use-auth";
 
-const categories: { label: Category; icon: React.ComponentType<{ className?: string }>; color: string }[] = [
-  { label: "SQL", icon: Database, color: "text-blue-500 dark:text-blue-400" },
-  { label: "Java Streams", icon: Layers, color: "text-green-500 dark:text-green-400" },
-  { label: "CompletableFuture", icon: Zap, color: "text-yellow-500 dark:text-yellow-400" },
-  { label: "ExecutorService", icon: Clock, color: "text-orange-500 dark:text-orange-400" },
-  { label: "NoSQL", icon: FileJson, color: "text-purple-500 dark:text-purple-400" },
-];
+const areaConfig: Record<Area, { icon: typeof Coffee; color: string }> = {
+  "Core Java": { icon: Coffee, color: "text-orange-500 dark:text-orange-400" },
+  "Databases": { icon: Database, color: "text-blue-500 dark:text-blue-400" },
+  "Spring & Spring Boot": { icon: Leaf, color: "text-green-500 dark:text-green-400" },
+};
 
 const difficultyColors: Record<string, string> = {
   Easy: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
@@ -34,23 +32,37 @@ const difficultyColors: Record<string, string> = {
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const currentChallengeId = location.split("/challenge/")[1];
+  const currentExerciseId = location.split("/exercise/")[1] || location.split("/challenge/")[1];
   const { completedChallenges, isComplete } = useProgress();
 
-  const activeCategoryLabel = currentChallengeId
-    ? challenges.find((c) => c.id === currentChallengeId)?.category
+  const activeExercise = currentExerciseId
+    ? exercises.find((e) => e.id === currentExerciseId)
     : undefined;
 
-  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
+  const [openAreas, setOpenAreas] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
-    categories.forEach((cat) => {
-      initial[cat.label] = cat.label === activeCategoryLabel || !activeCategoryLabel;
+    areas.forEach((a) => {
+      initial[a] = a === activeExercise?.area || !activeExercise;
     });
     return initial;
   });
 
-  const toggleCategory = (label: string) => {
-    setOpenCategories((prev) => ({ ...prev, [label]: !prev[label] }));
+  const [openSkills, setOpenSkills] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    areas.forEach((area) => {
+      skillsByArea[area].forEach((skill) => {
+        initial[`${area}:${skill}`] = skill === activeExercise?.skill;
+      });
+    });
+    return initial;
+  });
+
+  const toggleArea = (area: string) => {
+    setOpenAreas((prev) => ({ ...prev, [area]: !prev[area] }));
+  };
+
+  const toggleSkill = (key: string) => {
+    setOpenSkills((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   return (
@@ -62,68 +74,95 @@ export function AppSidebar() {
               <BookOpen className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <p className="font-semibold text-sm text-sidebar-foreground">InterviewPrep</p>
-              <p className="text-xs text-muted-foreground">Coding Sandbox</p>
+              <p className="font-semibold text-sm text-sidebar-foreground">DevPractice</p>
+              <p className="text-xs text-muted-foreground">Skill Workbench</p>
             </div>
           </div>
         </Link>
       </SidebarHeader>
 
       <SidebarContent>
-        {categories.map((cat) => {
-          const catChallenges = challenges.filter((c) => c.category === cat.label);
-          const completedCount = catChallenges.filter((c) => isComplete(c.id)).length;
-          const isOpen = openCategories[cat.label] ?? true;
+        {areas.map((area) => {
+          const config = areaConfig[area];
+          const areaExercises = exercises.filter((e) => e.area === area);
+          const areaCompletedCount = areaExercises.filter((e) => isComplete(e.id)).length;
+          const isAreaOpen = openAreas[area] ?? false;
+          const skills = skillsByArea[area];
 
           return (
-            <SidebarGroup key={cat.label} className="py-0">
-              <Collapsible open={isOpen} onOpenChange={() => toggleCategory(cat.label)}>
+            <SidebarGroup key={area} className="py-0">
+              <Collapsible open={isAreaOpen} onOpenChange={() => toggleArea(area)}>
                 <CollapsibleTrigger asChild>
                   <SidebarGroupLabel
-                    className="flex items-center gap-2 cursor-pointer hover:bg-sidebar-accent rounded-md transition-colors w-full"
-                    data-testid={`toggle-category-${cat.label.replace(/\s+/g, "-")}`}
+                    className="flex items-center gap-2 cursor-pointer hover:bg-sidebar-accent rounded-md transition-colors w-full h-9"
+                    data-testid={`toggle-area-${area.replace(/\s+/g, "-")}`}
                   >
-                    <cat.icon className={`w-3.5 h-3.5 ${cat.color}`} />
-                    <span className="flex-1 text-left">{cat.label}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {completedCount > 0 ? `${completedCount}/` : ""}{catChallenges.length}
-                    </span>
-                    <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 ${isOpen ? "" : "-rotate-90"}`} />
+                    <config.icon className={`w-3.5 h-3.5 ${config.color}`} />
+                    <span className="flex-1 text-left font-medium">{area}</span>
+                    {areaCompletedCount > 0 && (
+                      <span className="text-xs text-muted-foreground">{areaCompletedCount} done</span>
+                    )}
+                    <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 ${isAreaOpen ? "" : "-rotate-90"}`} />
                   </SidebarGroupLabel>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      {catChallenges.map((challenge) => {
-                        const isActive = currentChallengeId === challenge.id;
-                        const completed = isComplete(challenge.id);
-                        return (
-                          <SidebarMenuItem key={challenge.id}>
-                            <SidebarMenuButton
-                              asChild
-                              isActive={isActive}
-                              data-testid={`link-challenge-${challenge.id}`}
+                  <SidebarGroupContent className="pl-2">
+                    {skills.map((skill) => {
+                      const skillKey = `${area}:${skill}`;
+                      const skillExercises = exercises.filter((e) => e.area === area && e.skill === skill);
+                      const skillCompletedCount = skillExercises.filter((e) => isComplete(e.id)).length;
+                      const isSkillOpen = openSkills[skillKey] ?? false;
+
+                      return (
+                        <Collapsible key={skillKey} open={isSkillOpen} onOpenChange={() => toggleSkill(skillKey)}>
+                          <CollapsibleTrigger asChild>
+                            <div
+                              className="flex items-center gap-2 px-2 py-1.5 cursor-pointer hover:bg-sidebar-accent rounded-md transition-colors text-sm"
+                              data-testid={`toggle-skill-${skill.replace(/\s+/g, "-")}`}
                             >
-                              <Link href={`/challenge/${challenge.id}`}>
-                                <div className="flex items-center gap-2 w-full min-w-0">
-                                  {completed ? (
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
-                                  ) : (
-                                    <div className="w-3.5 h-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
-                                  )}
-                                  <span className={`truncate text-sm flex-1 min-w-0 ${completed ? "text-muted-foreground" : ""}`}>
-                                    {challenge.title}
-                                  </span>
-                                  <span className={`text-xs px-1.5 py-0.5 rounded-sm font-medium shrink-0 ${difficultyColors[challenge.difficulty]}`}>
-                                    {challenge.difficulty[0]}
-                                  </span>
-                                </div>
-                              </Link>
-                            </SidebarMenuButton>
-                          </SidebarMenuItem>
-                        );
-                      })}
-                    </SidebarMenu>
+                              <span className="flex-1 text-muted-foreground font-medium text-xs">{skill}</span>
+                              <span className="text-xs text-muted-foreground/60">
+                                {skillCompletedCount > 0 ? `${skillCompletedCount}/` : ""}{skillExercises.length}
+                              </span>
+                              <ChevronDown className={`w-3 h-3 text-muted-foreground/50 transition-transform duration-200 ${isSkillOpen ? "" : "-rotate-90"}`} />
+                            </div>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <SidebarMenu className="pl-1">
+                              {skillExercises.map((exercise) => {
+                                const isActive = currentExerciseId === exercise.id;
+                                const completed = isComplete(exercise.id);
+                                return (
+                                  <SidebarMenuItem key={exercise.id}>
+                                    <SidebarMenuButton
+                                      asChild
+                                      isActive={isActive}
+                                      data-testid={`link-exercise-${exercise.id}`}
+                                    >
+                                      <Link href={`/exercise/${exercise.id}`}>
+                                        <div className="flex items-center gap-2 w-full min-w-0">
+                                          {completed ? (
+                                            <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                                          ) : (
+                                            <div className="w-3.5 h-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
+                                          )}
+                                          <span className={`truncate text-sm flex-1 min-w-0 ${completed ? "text-muted-foreground" : ""}`}>
+                                            {exercise.title}
+                                          </span>
+                                          <span className={`text-xs px-1.5 py-0.5 rounded-sm font-medium shrink-0 ${difficultyColors[exercise.difficulty]}`}>
+                                            {exercise.difficulty[0]}
+                                          </span>
+                                        </div>
+                                      </Link>
+                                    </SidebarMenuButton>
+                                  </SidebarMenuItem>
+                                );
+                              })}
+                            </SidebarMenu>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      );
+                    })}
                   </SidebarGroupContent>
                 </CollapsibleContent>
               </Collapsible>
@@ -136,8 +175,8 @@ export function AppSidebar() {
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {completedChallenges.length > 0
-              ? `${completedChallenges.length}/${challenges.length} done`
-              : `${challenges.length} challenges`
+              ? `${completedChallenges.length} practiced`
+              : `${exercises.length} exercises`
             }
           </span>
           <div className="flex gap-1 flex-wrap">

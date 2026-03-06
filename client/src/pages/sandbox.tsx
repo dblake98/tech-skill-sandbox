@@ -24,8 +24,8 @@ import {
   BookOpen,
   Code2,
 } from "lucide-react";
-import type { Challenge, ExecuteResult, HintResult } from "@shared/schema";
-import { challenges, getRandomChallenge } from "@shared/challenges";
+import type { Exercise, ExecuteResult, HintResult } from "@shared/schema";
+import { exercises, getRandomExercise } from "@shared/exercises";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useProgress } from "@/hooks/use-auth";
@@ -36,33 +36,17 @@ const DIFFICULTY_STYLES: Record<string, string> = {
   Hard: "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
 };
 
-const CATEGORY_LANGUAGE: Record<string, string> = {
-  SQL: "sql",
-  "Java Streams": "java",
-  CompletableFuture: "java",
-  ExecutorService: "java",
-  NoSQL: "java",
-};
-
-const CATEGORY_COLORS: Record<string, string> = {
-  SQL: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
-  "Java Streams": "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
-  CompletableFuture: "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-400 dark:border-yellow-800",
-  ExecutorService: "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800",
-  NoSQL: "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800",
-};
-
 export default function Sandbox() {
   const params = useParams<{ id: string }>();
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { isComplete } = useProgress();
 
-  const { data: challenge } = useQuery<Challenge>({
-    queryKey: ["/api/challenges", params.id],
+  const { data: exercise } = useQuery<Exercise>({
+    queryKey: ["/api/exercises", params.id],
     queryFn: async () => {
-      const res = await fetch(`/api/challenges/${params.id}`);
-      if (!res.ok) throw new Error("Challenge not found");
+      const res = await fetch(`/api/exercises/${params.id}`);
+      if (!res.ok) throw new Error("Exercise not found");
       return res.json();
     },
     enabled: !!params.id,
@@ -87,22 +71,22 @@ export default function Sandbox() {
   }, []);
 
   useEffect(() => {
-    if (challenge) {
-      setCode(challenge.starterCode);
+    if (exercise) {
+      setCode(exercise.starterCode);
       setOutput(null);
       setHint(null);
       setShowSolution(false);
       setActiveOutputTab("output");
     }
-  }, [challenge]);
+  }, [exercise]);
 
   const executeMutation = useMutation({
     mutationFn: async () => {
-      if (!challenge) throw new Error("No challenge loaded");
+      if (!exercise) throw new Error("No exercise loaded");
       const res = await apiRequest("POST", "/api/execute", {
         code,
-        challengeId: challenge.id,
-        language: challenge.category,
+        challengeId: exercise.id,
+        executionType: exercise.executionType,
       });
       return res.json() as Promise<ExecuteResult>;
     },
@@ -113,7 +97,7 @@ export default function Sandbox() {
         queryClient.invalidateQueries({ queryKey: ["/api/progress"] });
         toast({
           title: "Correct!",
-          description: "Your solution passed all test cases.",
+          description: "Your solution passed all checks.",
         });
       }
     },
@@ -128,11 +112,11 @@ export default function Sandbox() {
 
   const hintMutation = useMutation({
     mutationFn: async () => {
-      if (!challenge) throw new Error("No challenge loaded");
+      if (!exercise) throw new Error("No exercise loaded");
       const res = await apiRequest("POST", "/api/hint", {
         code,
-        challengeId: challenge.id,
-        language: challenge.category,
+        challengeId: exercise.id,
+        executionType: exercise.executionType,
       });
       return res.json() as Promise<HintResult>;
     },
@@ -143,67 +127,62 @@ export default function Sandbox() {
   });
 
   const handleShuffle = useCallback(() => {
-    if (!challenge) return;
-    const next = getRandomChallenge(challenge.category, challenge.id);
-    if (next) navigate(`/challenge/${next.id}`);
-  }, [challenge, navigate]);
+    if (!exercise) return;
+    const next = getRandomExercise(exercise.area, exercise.id);
+    if (next) navigate(`/exercise/${next.id}`);
+  }, [exercise, navigate]);
 
   const handleReset = useCallback(() => {
-    if (challenge) {
-      setCode(challenge.starterCode);
+    if (exercise) {
+      setCode(exercise.starterCode);
       setOutput(null);
       setHint(null);
     }
-  }, [challenge]);
+  }, [exercise]);
 
   const handleRandomAll = useCallback(() => {
-    const next = getRandomChallenge();
-    if (next) navigate(`/challenge/${next.id}`);
+    const next = getRandomExercise();
+    if (next) navigate(`/exercise/${next.id}`);
   }, [navigate]);
 
-  if (!challenge) {
+  if (!exercise) {
     return (
       <div className="flex-1 flex items-center justify-center bg-background">
         <div className="text-center space-y-3">
           <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto">
             <BookOpen className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h2 className="text-xl font-semibold text-foreground">Select a Challenge</h2>
+          <h2 className="text-xl font-semibold text-foreground" data-testid="text-empty-state">Select an Exercise</h2>
           <p className="text-muted-foreground max-w-sm">
-            Choose a challenge from the sidebar, or jump into a random one.
+            Choose an exercise from the sidebar, or jump into a random one.
           </p>
           <Button onClick={handleRandomAll} data-testid="button-random-all">
             <Shuffle className="w-4 h-4 mr-2" />
-            Random Challenge
+            Random Exercise
           </Button>
         </div>
       </div>
     );
   }
 
-  const editorLanguage = CATEGORY_LANGUAGE[challenge.category] || "javascript";
+  const editorLanguage = exercise.executionType === "sql" ? "sql" : "java";
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
-      {/* Top Bar */}
       <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border bg-card/50 shrink-0">
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <h1 className="font-semibold text-sm text-foreground truncate">{challenge.title}</h1>
+          <h1 className="font-semibold text-sm text-foreground truncate" data-testid="text-exercise-title">{exercise.title}</h1>
           <Badge
             variant="outline"
-            className={`text-xs shrink-0 ${DIFFICULTY_STYLES[challenge.difficulty]}`}
+            className={`text-xs shrink-0 ${DIFFICULTY_STYLES[exercise.difficulty]}`}
             data-testid="badge-difficulty"
           >
-            {challenge.difficulty}
+            {exercise.difficulty}
           </Badge>
-          <Badge
-            variant="outline"
-            className={`text-xs shrink-0 ${CATEGORY_COLORS[challenge.category]}`}
-            data-testid="badge-category"
-          >
-            {challenge.category}
-          </Badge>
-          {isComplete(challenge.id) && (
+          <span className="text-xs text-muted-foreground shrink-0" data-testid="text-breadcrumb">
+            {exercise.area} › {exercise.skill}
+          </span>
+          {isComplete(exercise.id) && (
             <Badge
               variant="outline"
               className="text-xs shrink-0 bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800 gap-1"
@@ -218,7 +197,7 @@ export default function Sandbox() {
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <Clock className="w-3 h-3" />
-            <span>{challenge.timeEstimate}</span>
+            <span>{exercise.timeEstimate}</span>
           </div>
           <Separator orientation="vertical" className="h-4" />
           <Button
@@ -244,21 +223,19 @@ export default function Sandbox() {
         </div>
       </div>
 
-      {/* Main Content Area */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Left Panel - Challenge Description */}
         <div className="w-[42%] min-w-[300px] border-r border-border flex flex-col">
           <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-card/30 shrink-0">
             <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Description</span>
             <div className="ml-auto flex gap-1 flex-wrap">
-              {challenge.tags.slice(0, 3).map((tag) => (
+              {exercise.concepts.slice(0, 3).map((concept) => (
                 <span
-                  key={tag}
+                  key={concept}
                   className="text-xs px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground"
-                  data-testid={`tag-${tag}`}
+                  data-testid={`concept-${concept}`}
                 >
-                  {tag}
+                  {concept}
                 </span>
               ))}
             </div>
@@ -273,16 +250,14 @@ export default function Sandbox() {
                 prose-pre:bg-muted prose-pre:border prose-pre:border-border
                 prose-strong:text-foreground prose-li:text-foreground/85">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {challenge.description}
+                  {exercise.description}
                 </ReactMarkdown>
               </div>
             </div>
           </ScrollArea>
         </div>
 
-        {/* Right Panel - Editor + Output */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-          {/* Editor Header */}
           <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-card/30 shrink-0">
             <Code2 className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Editor</span>
@@ -327,11 +302,10 @@ export default function Sandbox() {
             </div>
           </div>
 
-          {/* Monaco Editor */}
           <div className="flex-1 min-h-0 relative" style={{ minHeight: "280px", maxHeight: "65%" }}>
             <Editor
               language={editorLanguage}
-              value={showSolution ? challenge.solutionCode : code}
+              value={showSolution ? exercise.solutionCode : code}
               onChange={(val) => {
                 if (!showSolution) setCode(val ?? "");
               }}
@@ -363,7 +337,6 @@ export default function Sandbox() {
             />
           </div>
 
-          {/* Output / Hints Panel */}
           <div className="border-t border-border bg-card/20 flex flex-col" style={{ minHeight: "180px", maxHeight: "40%" }}>
             <Tabs value={activeOutputTab} onValueChange={setActiveOutputTab} className="flex flex-col h-full">
               <div className="flex items-center border-b border-border px-2 pt-1 shrink-0">
@@ -403,7 +376,7 @@ export default function Sandbox() {
                     {output.passed ? (
                       <div className="flex items-center gap-1.5 text-xs text-green-600 dark:text-green-400">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span className="font-medium">Tests Passed</span>
+                        <span className="font-medium">Passed</span>
                       </div>
                     ) : output.success ? (
                       <div className="flex items-center gap-1.5 text-xs text-yellow-600 dark:text-yellow-400">

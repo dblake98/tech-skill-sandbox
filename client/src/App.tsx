@@ -10,17 +10,28 @@ import { UserMenu } from "@/components/user-menu";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Sandbox from "@/pages/sandbox";
+import { resolveExerciseId } from "@shared/exercises";
 
 const sidebarStyle = {
-  "--sidebar-width": "18rem",
+  "--sidebar-width": "19rem",
   "--sidebar-width-icon": "3rem",
 };
+
+function RedirectToExercise() {
+  const id = window.location.pathname.split("/challenge/")[1];
+  if (id) {
+    const resolvedId = resolveExerciseId(id);
+    window.location.replace(`/exercise/${resolvedId}`);
+  }
+  return null;
+}
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/challenge/:id" component={Sandbox} />
+      <Route path="/exercise/:id" component={Sandbox} />
+      <Route path="/challenge/:id" component={RedirectToExercise} />
       <Route component={NotFound} />
     </Switch>
   );

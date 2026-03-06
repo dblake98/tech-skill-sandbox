@@ -1,23 +1,34 @@
 import Database from "better-sqlite3";
-import type { ExecuteResult } from "@shared/schema";
-import type { Challenge } from "@shared/schema";
+import type { ExecuteResult, Exercise } from "@shared/schema";
 
-export function executeSql(code: string, challenge: Challenge): ExecuteResult {
+export function executeSql(code: string, exercise: Exercise): ExecuteResult {
   const start = Date.now();
-  
-  if (!challenge.testSetupSql) {
-    return { output: "No SQL schema defined for this challenge", success: false, passed: false };
-  }
 
   let db: InstanceType<typeof Database> | null = null;
   try {
     db = new Database(":memory:");
-    db.exec(challenge.testSetupSql);
 
-    const stmt = db.prepare(code.trim());
-    const rows = stmt.all();
+    if (exercise.testSetupSql) {
+      db.exec(exercise.testSetupSql);
+    }
 
-    if (rows.length === 0) {
+    const statements = code.trim().split(/;\s*/).filter((s) => s.trim().length > 0);
+
+    let lastRows: unknown[] = [];
+    for (const stmt of statements) {
+      const trimmed = stmt.trim();
+      if (!trimmed) continue;
+
+      const upper = trimmed.toUpperCase();
+      if (upper.startsWith("SELECT")) {
+        const prepared = db.prepare(trimmed);
+        lastRows = prepared.all();
+      } else {
+        db.exec(trimmed + ";");
+      }
+    }
+
+    if (lastRows.length === 0) {
       return {
         output: "(0 rows returned)",
         success: true,
@@ -26,11 +37,11 @@ export function executeSql(code: string, challenge: Challenge): ExecuteResult {
       };
     }
 
-    const headers = Object.keys(rows[0] as object);
+    const headers = Object.keys(lastRows[0] as object);
     const colWidths = headers.map((h) => {
       const maxVal = Math.max(
         h.length,
-        ...rows.map((r) => String((r as Record<string, unknown>)[h] ?? "NULL").length)
+        ...lastRows.map((r) => String((r as Record<string, unknown>)[h] ?? "NULL").length)
       );
       return Math.min(maxVal, 30);
     });
@@ -39,16 +50,16 @@ export function executeSql(code: string, challenge: Challenge): ExecuteResult {
     const headerRow = headers
       .map((h, i) => ` ${h.padEnd(colWidths[i])} `)
       .join("|");
-    const dataRows = rows.map((row) =>
+    const dataRows = lastRows.map((row) =>
       headers
         .map((h, i) => ` ${String((row as Record<string, unknown>)[h] ?? "NULL").padEnd(colWidths[i])} `)
         .join("|")
     );
 
     const table = [headerRow, separator, ...dataRows].join("\n");
-    const output = `${table}\n\n(${rows.length} row${rows.length !== 1 ? "s" : ""} returned)`;
+    const output = `${table}\n\n(${lastRows.length} row${lastRows.length !== 1 ? "s" : ""} returned)`;
 
-    const passed = validateSqlOutput(rows, challenge);
+    const passed = validateSqlOutput(lastRows, exercise);
 
     return {
       output,
@@ -70,24 +81,24 @@ export function executeSql(code: string, challenge: Challenge): ExecuteResult {
   }
 }
 
-function validateSqlOutput(rows: unknown[], challenge: Challenge): boolean {
+function validateSqlOutput(rows: unknown[], exercise: Exercise): boolean {
   if (!rows || rows.length === 0) return false;
 
-  switch (challenge.id) {
-    case "sql-001":
+  switch (exercise.id) {
+    case "databases.sql-dml.basic-select":
       return (
         rows.length === 4 &&
         (rows as Record<string, unknown>[]).every((r) => r.salary !== undefined && r.name !== undefined) &&
         (rows[0] as Record<string, unknown>).salary === 160000
       );
-    case "sql-002":
+    case "databases.sql-dml.join-tables":
       return (
         rows.length >= 6 &&
         (rows as Record<string, unknown>[]).some(
           (r) => r.employee_name && r.department_name && r.location
         )
       );
-    case "sql-003":
+    case "databases.sql-dml.aggregation":
       return (
         rows.length >= 1 &&
         (rows as Record<string, unknown>[]).every(
@@ -95,16 +106,49 @@ function validateSqlOutput(rows: unknown[], challenge: Challenge): boolean {
         ) &&
         (rows as Record<string, unknown>[]).every((r) => Number(r.employee_count) > 2)
       );
-    case "sql-004":
+    case "databases.sql-dml.window-functions":
       return (
         rows.length >= 1 &&
         (rows as Record<string, unknown>[]).some((r) => r.dept_rank !== undefined)
       );
-    case "sql-005":
+    case "databases.sql-dml.cte":
       return (
         rows.length === 1 &&
         ((rows[0] as Record<string, unknown>).second_highest_salary === 140000)
       );
+    case "databases.sql-dml.subqueries":
+      return (
+        rows.length >= 1 &&
+        (rows as Record<string, unknown>[]).every(
+          (r) => r.name !== undefined && r.department !== undefined && r.salary !== undefined
+        )
+      );
+    case "databases.sql-dml.case-expressions":
+      return (
+        rows.length >= 1 &&
+        (rows as Record<string, unknown>[]).every(
+          (r) => r.salary_band !== undefined
+        ) &&
+        (rows as Record<string, unknown>[]).some(
+          (r) => r.salary_band === "Senior" || r.salary_band === "Mid" || r.salary_band === "Junior"
+        )
+      );
+    case "databases.sql-ddl.create-tables":
+      return (
+        rows.length >= 3 &&
+        (rows as Record<string, unknown>[]).every(
+          (r) => r.email !== undefined && r.name !== undefined
+        )
+      );
+    case "databases.sql-ddl.alter-table":
+      return (
+        rows.length >= 1 &&
+        (rows as Record<string, unknown>[]).every(
+          (r) => r.category !== undefined
+        )
+      );
+    case "databases.sql-ddl.foreign-keys":
+      return rows.length >= 0;
     default:
       return rows.length > 0;
   }

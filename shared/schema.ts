@@ -27,34 +27,44 @@ export type ChallengeProgress = typeof challengeProgress.$inferSelect;
 export type InsertProgress = z.infer<typeof insertProgressSchema>;
 
 export type Difficulty = "Easy" | "Medium" | "Hard";
-export type Category = "SQL" | "Java Streams" | "CompletableFuture" | "ExecutorService" | "NoSQL";
 
-export interface TestCase {
-  description: string;
-  input?: string;
-  expectedOutput?: string;
-  validator?: string;
-}
+export type Area = "Core Java" | "Databases" | "Spring & Spring Boot";
 
-export interface Challenge {
+export type Skill =
+  | "Streams"
+  | "Concurrency"
+  | "Collections"
+  | "SQL — DDL"
+  | "SQL — DML"
+  | "NoSQL Patterns"
+  | "Controllers"
+  | "Services"
+  | "Repository"
+  | "ORM"
+  | "Caching";
+
+export type ExecutionType = "sql" | "java";
+
+export interface Exercise {
   id: string;
   title: string;
-  category: Category;
+  area: Area;
+  skill: Skill;
   difficulty: Difficulty;
   description: string;
   starterCode: string;
   solutionCode: string;
   hints: string[];
-  testSetupSql?: string;
-  noSqlSetup?: string;
-  tags: string[];
+  concepts: string[];
   timeEstimate: string;
+  testSetupSql?: string;
+  executionType: ExecutionType;
 }
 
 export interface ExecuteRequest {
   code: string;
   challengeId: string;
-  language: Category;
+  executionType?: ExecutionType;
 }
 
 export interface ExecuteResult {
@@ -68,7 +78,7 @@ export interface ExecuteResult {
 export interface HintRequest {
   code: string;
   challengeId: string;
-  language: Category;
+  executionType?: ExecutionType;
 }
 
 export interface HintResult {
