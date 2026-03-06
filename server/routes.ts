@@ -1,15 +1,65 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { type Server } from "http";
+import passport from "passport";
 import { challenges, getChallengeById } from "@shared/challenges";
 import { executeSql } from "./executor/sqlExecutor";
 import { executeJava } from "./executor/javaExecutor";
 import { executeNoSql } from "./executor/nosqlExecutor";
+import { storage } from "./storage";
+import { requireAuth } from "./auth";
 import type { ExecuteRequest, HintRequest, Category } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  // ===== AUTH ROUTES =====
+  app.get("/api/auth/github", (req, res, next) => {
+    if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) {
+      return res.status(500).json({ error: "GitHub OAuth is not configured" });
+    }
+    passport.authenticate("github", { scope: ["user:email"] })(req, res, next);
+  });
+
+  app.get(
+    "/api/auth/github/callback",
+    passport.authenticate("github", { failureRedirect: "/?auth=error" }),
+    (_req, res) => {
+      res.redirect("/?auth=success");
+    }
+  );
+
+  app.get("/api/auth/me", (req, res) => {
+    if (req.isAuthenticated() && req.user) {
+      res.json({ user: req.user });
+    } else {
+      res.json({ user: null });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        res.status(500).json({ error: "Logout failed" });
+        return;
+      }
+      res.json({ success: true });
+    });
+  });
+
+  // ===== PROGRESS ROUTES =====
+  app.get("/api/progress", requireAuth, async (req, res) => {
+    try {
+      const progress = await storage.getProgressByUserId(req.user!.id);
+      const completedIds = progress.map((p) => p.challengeId);
+      res.json({ completedChallenges: completedIds });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch progress" });
+    }
+  });
+
+  // ===== CHALLENGE ROUTES =====
   app.get("/api/challenges", (_req, res) => {
     res.json(challenges);
   });
@@ -54,6 +104,14 @@ export async function registerRoutes(
       } else {
         res.status(400).json({ error: `Unsupported language: ${language}` });
         return;
+      }
+
+      if (result.passed && req.isAuthenticated() && req.user) {
+        try {
+          await storage.markChallengeComplete(req.user.id, challengeId);
+        } catch (e) {
+          console.error("Failed to save progress:", e);
+        }
       }
 
       res.json(result);
@@ -109,7 +167,7 @@ function analyzeCode(code: string, challenge: { id: string; hints: string[]; cat
     if (!code.includes(".stream()")) return "Start with list.stream() to create a stream pipeline. " + c.hints[0];
     if (c.id === "streams-001" && !code.includes(".filter(")) return "After stream(), add .filter(n -> n % 2 == 0) to keep even numbers only. " + c.hints[0];
     if (c.id === "streams-001" && !code.includes(".map(")) return "After filtering, use .map(n -> n * n) to square each number. " + c.hints[1];
-    if (c.id === "streams-002" && !code.includes("groupingBy")) return "Use Collectors.groupingBy() with a classifier function like w -> w.charAt(0). " + c.hints[0];
+    if (c.id === "streams-002" && !code.includes("groupingBy")) return "Use Collectors.groupingBy() with a classifier function. " + c.hints[0];
     if (c.id === "streams-003" && !code.includes("flatMap")) return "Use flatMap(s -> Arrays.stream(s.split(\" \"))) to split sentences into words. " + c.hints[0];
   }
 
@@ -123,26 +181,26 @@ function analyzeCode(code: string, challenge: { id: string; hints: string[]; cat
 
   if (c.category === "ExecutorService") {
     if (!code.includes("ExecutorService") && !code.includes("executor")) return "Create an ExecutorService using Executors.newFixedThreadPool(n). " + c.hints[0];
-    if (c.id === "es-001" && !code.includes("submit")) return "Use executor.submit(callable) to submit tasks and get Future<T> results. " + c.hints[1];
-    if (c.id === "es-002" && !code.includes("invokeAll")) return "Use executor.invokeAll(taskList) to execute all Callables simultaneously. " + c.hints[0];
+    if (c.id === "es-001" && !code.includes("submit")) return "Use executor.submit(callable) to submit tasks. " + c.hints[1];
+    if (c.id === "es-002" && !code.includes("invokeAll")) return "Use executor.invokeAll(taskList) to execute all Callables. " + c.hints[0];
   }
 
   if (c.category === "NoSQL") {
     if (c.id === "nosql-001" && !code.includes("$gt")) return "Use MongoDB's $gt operator: { age: { $gt: 25 } }. " + c.hints[0];
-    if (c.id === "nosql-002" && !code.includes("aggregate")) return "Use db.orders.aggregate([...pipeline stages...]) for this challenge. " + c.hints[0];
-    if (c.id === "nosql-002" && !code.includes("$group")) return "Add a $group stage: { $group: { _id: '$category', revenue: { $sum: '$total' } } }. " + c.hints[1];
-    if (c.id === "nosql-003" && !code.includes("$push")) return "To add to an array, use the $push operator inside the update document. " + c.hints[1];
-    if (c.id === "nosql-004" && !code.includes("$elemMatch")) return "Use $elemMatch to ensure multiple conditions apply to the same array element. " + c.hints[0];
-    if (c.id === "nosql-005" && !code.includes("$lookup")) return "Use the $lookup stage to join two collections: { $lookup: { from, localField, foreignField, as } }. " + c.hints[0];
+    if (c.id === "nosql-002" && !code.includes("aggregate")) return "Use db.orders.aggregate([...]) for this challenge. " + c.hints[0];
+    if (c.id === "nosql-002" && !code.includes("$group")) return "Add a $group stage to aggregate by category. " + c.hints[1];
+    if (c.id === "nosql-003" && !code.includes("$push")) return "Use the $push operator to add to an array. " + c.hints[1];
+    if (c.id === "nosql-004" && !code.includes("$elemMatch")) return "Use $elemMatch to match array elements. " + c.hints[0];
+    if (c.id === "nosql-005" && !code.includes("$lookup")) return "Use the $lookup stage to join collections. " + c.hints[0];
   }
 
   return `You're on the right track! ${c.hints[Math.floor(Math.random() * c.hints.length)]}`;
 }
 
-function getApproachHint(challenge: { category: string; id: string }): string {
+function getApproachHint(challenge: { category: string }): string {
   const approaches: Record<string, string> = {
     "SQL": "Build the query incrementally — SELECT first, then add WHERE/JOIN/GROUP BY/HAVING one at a time.",
-    "Java Streams": "Build the pipeline step by step: source → filter → transform → collect. Each operation is chained.",
+    "Java Streams": "Build the pipeline step by step: source -> filter -> transform -> collect.",
     "CompletableFuture": "Think about whether operations are sequential (thenCompose) or transformations (thenApply).",
     "ExecutorService": "Always shutdown() the executor when done. Use Future.get() to retrieve results.",
     "NoSQL": "MongoDB queries use JSON-like syntax. Operators are always prefixed with $.",

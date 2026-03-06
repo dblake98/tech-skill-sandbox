@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Editor from "@monaco-editor/react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -26,8 +26,9 @@ import {
 } from "lucide-react";
 import type { Challenge, ExecuteResult, HintResult } from "@shared/schema";
 import { challenges, getRandomChallenge } from "@shared/challenges";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useProgress } from "@/hooks/use-auth";
 
 const DIFFICULTY_STYLES: Record<string, string> = {
   Easy: "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
@@ -55,6 +56,7 @@ export default function Sandbox() {
   const params = useParams<{ id: string }>();
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const { isComplete } = useProgress();
 
   const { data: challenge } = useQuery<Challenge>({
     queryKey: ["/api/challenges", params.id],
@@ -108,6 +110,7 @@ export default function Sandbox() {
       setOutput(result);
       setActiveOutputTab("output");
       if (result.passed) {
+        queryClient.invalidateQueries({ queryKey: ["/api/progress"] });
         toast({
           title: "Correct!",
           description: "Your solution passed all test cases.",
@@ -200,6 +203,16 @@ export default function Sandbox() {
           >
             {challenge.category}
           </Badge>
+          {isComplete(challenge.id) && (
+            <Badge
+              variant="outline"
+              className="text-xs shrink-0 bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800 gap-1"
+              data-testid="badge-completed"
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              Done
+            </Badge>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">

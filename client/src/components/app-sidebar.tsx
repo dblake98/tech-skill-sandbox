@@ -11,10 +11,10 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Badge } from "@/components/ui/badge";
-import { Database, Layers, Zap, Clock, FileJson, BookOpen } from "lucide-react";
+import { Database, Layers, Zap, Clock, FileJson, BookOpen, CheckCircle2 } from "lucide-react";
 import type { Category } from "@shared/schema";
 import { challenges } from "@shared/challenges";
+import { useProgress } from "@/hooks/use-auth";
 
 const categories: { label: Category; icon: React.ComponentType<{ className?: string }>; color: string }[] = [
   { label: "SQL", icon: Database, color: "text-blue-500 dark:text-blue-400" },
@@ -32,37 +32,43 @@ const difficultyColors: Record<string, string> = {
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const currentChallengeId = new URLSearchParams(location.split("?")[1]).get("id") ?? 
-    location.split("/challenge/")[1];
+  const currentChallengeId = location.split("/challenge/")[1];
+  const { completedChallenges, isComplete } = useProgress();
 
   return (
     <Sidebar>
       <SidebarHeader className="px-4 py-4 border-b border-sidebar-border">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
-            <BookOpen className="w-4 h-4 text-primary-foreground" />
+        <Link href="/">
+          <div className="flex items-center gap-2 cursor-pointer">
+            <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
+              <BookOpen className="w-4 h-4 text-primary-foreground" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-sidebar-foreground">InterviewPrep</p>
+              <p className="text-xs text-muted-foreground">Coding Sandbox</p>
+            </div>
           </div>
-          <div>
-            <p className="font-semibold text-sm text-sidebar-foreground">InterviewPrep</p>
-            <p className="text-xs text-muted-foreground">Coding Sandbox</p>
-          </div>
-        </div>
+        </Link>
       </SidebarHeader>
 
       <SidebarContent>
         {categories.map((cat) => {
           const catChallenges = challenges.filter((c) => c.category === cat.label);
+          const completedCount = catChallenges.filter((c) => isComplete(c.id)).length;
           return (
             <SidebarGroup key={cat.label}>
               <SidebarGroupLabel className="flex items-center gap-2">
                 <cat.icon className={`w-3.5 h-3.5 ${cat.color}`} />
                 <span>{cat.label}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{catChallenges.length}</span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {completedCount > 0 ? `${completedCount}/` : ""}{catChallenges.length}
+                </span>
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {catChallenges.map((challenge) => {
                     const isActive = currentChallengeId === challenge.id;
+                    const completed = isComplete(challenge.id);
                     return (
                       <SidebarMenuItem key={challenge.id}>
                         <SidebarMenuButton
@@ -72,7 +78,12 @@ export function AppSidebar() {
                         >
                           <Link href={`/challenge/${challenge.id}`}>
                             <div className="flex items-center gap-2 w-full min-w-0">
-                              <span className="truncate text-sm flex-1 min-w-0">
+                              {completed ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                              ) : (
+                                <div className="w-3.5 h-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
+                              )}
+                              <span className={`truncate text-sm flex-1 min-w-0 ${completed ? "text-muted-foreground" : ""}`}>
                                 {challenge.title}
                               </span>
                               <span className={`text-xs px-1.5 py-0.5 rounded-sm font-medium shrink-0 ${difficultyColors[challenge.difficulty]}`}>
@@ -93,7 +104,12 @@ export function AppSidebar() {
 
       <SidebarFooter className="px-4 py-3 border-t border-sidebar-border">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{challenges.length} challenges</span>
+          <span>
+            {completedChallenges.length > 0
+              ? `${completedChallenges.length}/${challenges.length} done`
+              : `${challenges.length} challenges`
+            }
+          </span>
           <div className="flex gap-1 flex-wrap">
             {["Easy", "Medium", "Hard"].map((d) => (
               <span key={d} className={`px-1.5 py-0.5 rounded-sm ${difficultyColors[d]}`}>{d}</span>

@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { UserMenu } from "@/components/user-menu";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Sandbox from "@/pages/sandbox";
@@ -36,6 +37,7 @@ function App() {
               <header className="flex items-center gap-2 px-3 py-2 border-b border-border bg-card/50 shrink-0">
                 <SidebarTrigger data-testid="button-sidebar-toggle" />
                 <div className="flex-1" />
+                <UserMenu />
                 <ThemeToggle />
               </header>
               <main className="flex-1 overflow-hidden flex flex-col">

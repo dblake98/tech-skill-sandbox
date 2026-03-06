@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import {
   Database,
   Layers,
@@ -12,9 +13,11 @@ import {
   Shuffle,
   BookOpen,
   CheckCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { challenges, getRandomChallenge } from "@shared/challenges";
 import type { Category } from "@shared/schema";
+import { useProgress } from "@/hooks/use-auth";
 
 const CATEGORY_META: Record<Category, {
   icon: React.ComponentType<{ className?: string }>;
@@ -64,6 +67,7 @@ const categories: Category[] = ["SQL", "Java Streams", "CompletableFuture", "Exe
 
 export default function Home() {
   const [, navigate] = useLocation();
+  const { completedChallenges, isComplete } = useProgress();
 
   const handleRandom = () => {
     const c = getRandomChallenge();
@@ -124,6 +128,9 @@ export default function Home() {
             const hardCount = catChallenges.filter((c) => c.difficulty === "Hard").length;
             const firstChallenge = catChallenges[0];
 
+            const catCompletedCount = catChallenges.filter((c) => isComplete(c.id)).length;
+            const progressPct = catChallenges.length > 0 ? (catCompletedCount / catChallenges.length) * 100 : 0;
+
             return (
               <Card
                 key={cat}
@@ -144,6 +151,15 @@ export default function Home() {
                   </div>
                 </CardHeader>
                 <CardContent className="pt-0">
+                  {catCompletedCount > 0 && (
+                    <div className="mb-3 space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">{catCompletedCount}/{catChallenges.length} completed</span>
+                        <span className="text-muted-foreground font-medium">{Math.round(progressPct)}%</span>
+                      </div>
+                      <Progress value={progressPct} className="h-1.5" />
+                    </div>
+                  )}
                   <div className="flex items-center gap-3 mb-3">
                     <span className="text-xs text-muted-foreground">{catChallenges.length} challenges</span>
                     <div className="flex items-center gap-1.5">
@@ -170,8 +186,12 @@ export default function Home() {
                         key={c.id}
                         className="flex items-center gap-2 text-xs text-muted-foreground py-0.5"
                       >
-                        <div className="w-1 h-1 rounded-full bg-muted-foreground/40 shrink-0" />
-                        <span className="truncate">{c.title}</span>
+                        {isComplete(c.id) ? (
+                          <CheckCircle2 className="w-3 h-3 text-green-500 shrink-0" />
+                        ) : (
+                          <div className="w-3 h-3 rounded-full border border-muted-foreground/30 shrink-0" />
+                        )}
+                        <span className={`truncate ${isComplete(c.id) ? "line-through text-muted-foreground/60" : ""}`}>{c.title}</span>
                         <span className={`shrink-0 px-1 py-0.5 rounded-sm ml-auto ${DIFFICULTY_STYLES[c.difficulty]}`}>
                           {c.difficulty[0]}
                         </span>
