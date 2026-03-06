@@ -33,6 +33,8 @@ async function ensureSessionTable() {
 export function setupAuth(app: Express) {
   ensureSessionTable().catch(err => console.error("Failed to create session table:", err));
 
+  app.set("trust proxy", 1);
+
   const PgSession = connectPgSimple(session);
 
   const sessionMiddleware = session({
@@ -43,11 +45,12 @@ export function setupAuth(app: Express) {
     secret: process.env.SESSION_SECRET || "interview-prep-secret-key",
     resave: false,
     saveUninitialized: false,
+    proxy: true,
     cookie: {
-      secure: process.env.NODE_ENV === "production",
+      secure: "auto",
       httpOnly: true,
       maxAge: 30 * 24 * 60 * 60 * 1000,
-      sameSite: process.env.NODE_ENV === "production" ? "lax" : "lax",
+      sameSite: "lax",
     },
   });
 
